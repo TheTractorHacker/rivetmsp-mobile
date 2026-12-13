@@ -133,9 +133,8 @@ private fun WorkClockRow(session: WorkSession, otherPaused: Int, onOpen: () -> U
                     WorkClock.requestLog(session.ticketId)
                     onOpen()
                 },
-                modifier = Modifier.semantics { contentDescription = "Stop and log time" },
-            ) {
-                Icon(Icons.Outlined.CheckCircle, contentDescription = null)
+                ) {
+                Icon(Icons.Outlined.CheckCircle, contentDescription = "Stop and log time")
             }
         }
     }
