@@ -257,8 +257,6 @@ interface ApiService {
     ): CredentialsResponse
 
     @Headers("Cache-Control: no-store")
-    // Secrets: never written to or served from the HTTP cache.
-    @retrofit2.http.Headers("Cache-Control: no-cache, no-store")
     @GET("credentials/{id}")
     suspend fun getCredential(
         @Path("id") id: Int,
