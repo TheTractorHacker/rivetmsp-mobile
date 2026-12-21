@@ -14,6 +14,8 @@ interface ApiService {
     suspend fun logout()
 
     // Auth — passkey
+    // Single-use challenge: a cached copy is already spent.
+    @retrofit2.http.Headers("Cache-Control: no-cache, no-store")
     @GET("auth")
     suspend fun passkeyBegin(): PasskeyBeginResponse
 
@@ -255,6 +257,8 @@ interface ApiService {
     ): CredentialsResponse
 
     @Headers("Cache-Control: no-store")
+    // Secrets: never written to or served from the HTTP cache.
+    @retrofit2.http.Headers("Cache-Control: no-cache, no-store")
     @GET("credentials/{id}")
     suspend fun getCredential(
         @Path("id") id: Int,
