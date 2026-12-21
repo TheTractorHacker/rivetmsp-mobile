@@ -424,7 +424,9 @@ data class FcmTokenRequest(
 )
 
 data class BiometricKeyRequest(
-    @com.google.gson.annotations.SerializedName("device_public_key_pem") val devicePublicKeyPem: String
+    @com.google.gson.annotations.SerializedName("device_public_key_pem") val devicePublicKeyPem: String,
+    @com.google.gson.annotations.SerializedName("current_password") val currentPassword: String,
+    @com.google.gson.annotations.SerializedName("totp_code") val totpCode: String? = null
 )
 
 // ── Create Ticket ────────────────────────────────────────────────────────────
