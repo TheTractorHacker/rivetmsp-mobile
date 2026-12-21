@@ -14,6 +14,8 @@ interface ApiService {
     suspend fun logout()
 
     // Auth — passkey
+    // Single-use challenge: a cached copy is already spent.
+    @retrofit2.http.Headers("Cache-Control: no-cache, no-store")
     @GET("auth")
     suspend fun passkeyBegin(): PasskeyBeginResponse
 
@@ -28,6 +30,13 @@ interface ApiService {
     // Create ticket
     @POST("tickets")
     suspend fun createTicket(@Body req: CreateTicketRequest): Map<String, Int>
+
+    // Contacts of one client (ticket creation picks who the ticket is for)
+    @GET("contacts")
+    suspend fun getContacts(
+        @Query("client_id") clientId: Int,
+        @Query("limit") limit: Int = 100
+    ): ContactsResponse
 
     // Search
     @GET("search")
@@ -358,6 +367,8 @@ interface ApiService {
     @PUT("me")
     suspend fun registerFcmToken(@Body body: FcmTokenRequest)
 
+    // A wrong password or MFA code answers 401 here; that must not sign the user out.
+    @retrofit2.http.Headers("${ApiClient.KEEP_SESSION_HEADER}: 1")
     @PUT("me")
     suspend fun registerBiometricKey(@Body body: BiometricKeyRequest)
 
