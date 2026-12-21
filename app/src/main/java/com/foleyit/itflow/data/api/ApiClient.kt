@@ -24,7 +24,7 @@ object ApiClient {
     private var _service: ApiService? = null
     private var _appContext: Context? = null
     private var _cache: Cache? = null
-    private var _http: OkHttpClient? = null
+    private var _files: OkHttpClient? = null
 
     val serverUrl get() = _serverUrl
 
@@ -48,14 +48,16 @@ object ApiClient {
     fun setTrustedCert(sha: String?) { _trustedCertSha = sha; _service = buildService() }
 
     /**
-     * GET a file of the configured server for the WebView, only when the user accepted its certificate
-     * (the WebView cannot know that). Null = let the WebView load it itself. Never call on the main thread.
+     * GET an article image from the configured server for the WebView, only when the user accepted its
+     * certificate (the WebView cannot know that). Null = let the WebView load it itself. The request carries
+     * no sign-in token: article authors choose these addresses. Never call on the main thread.
      */
     fun fetchPinned(url: String): okhttp3.Response? {
-        if (_trustedCertSha.isNullOrEmpty() || !url.startsWith("$_serverUrl/")) return null
-        val client = _http ?: return null
-        val request = okhttp3.Request.Builder().url(url).header(KEEP_SESSION_HEADER, "1").build()
-        val response = runCatching { client.newCall(request).execute() }.getOrNull() ?: return null
+        if (_trustedCertSha.isNullOrEmpty() || !isArticleFile(url, _serverUrl)) return null
+        val client = _files ?: return null
+        val response = runCatching {
+            client.newCall(okhttp3.Request.Builder().url(url).build()).execute()
+        }.getOrNull() ?: return null
         return if (response.isSuccessful) response else { response.close(); null }
     }
 
@@ -74,6 +76,15 @@ object ApiClient {
         val sslContext = SSLContext.getInstance("TLS").also {
             it.init(null, arrayOf(trustManager), null)
         }
+
+        // Article images only: the pinned certificate check and nothing else (no token, cache or redirects).
+        _files = OkHttpClient.Builder()
+            .sslSocketFactory(sslContext.socketFactory, trustManager)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
 
         val clientBuilder = OkHttpClient.Builder()
             .sslSocketFactory(sslContext.socketFactory, trustManager)
@@ -148,7 +159,7 @@ object ApiClient {
 
         return Retrofit.Builder()
             .baseUrl("$_serverUrl/api/v1/")
-            .client(clientBuilder.build().also { _http = it })
+            .client(clientBuilder.build())
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
