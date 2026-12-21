@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -71,11 +72,17 @@ fun KbArticleDetailScreen(id: Int, navController: NavController) {
 private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val baseUrl = ApiClient.serverUrl
+    val scheme = MaterialTheme.colorScheme
+    fun css(c: androidx.compose.ui.graphics.Color) = "#%06X".format(0xFFFFFF and c.toArgb())
+    val text = css(scheme.onSurface); val bg = css(scheme.surface); val muted = css(scheme.onSurfaceVariant)
+    val link = css(scheme.primary); val line = css(scheme.outlineVariant); val codeBg = css(scheme.surfaceVariant)
 
-    /* Built here, not in the update lambda, so that recomposition can be told apart
-     * from a genuine content change — see the WHY on that lambda. */
-    val articleHtml = remember(article.content, baseUrl) {
-        articleDocument(KbMediaUrl.rewriteContent(article.content ?: "", baseUrl))
+    // Built outside the update lambda so only a real content or theme change reloads the page.
+    val articleHtml = remember(article.content, baseUrl, text, bg) {
+        articleDocument(
+            KbMediaUrl.rewriteContent(article.content ?: "", baseUrl),
+            text = text, bg = bg, muted = muted, link = link, line = line, codeBg = codeBg,
+        )
     }
     val loadedDocument = remember { LoadedDocument() }
 
@@ -101,8 +108,12 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
             factory = {
                 WebView(context).apply {
                     settings.javaScriptEnabled = false
-                    settings.loadWithOverviewMode = true
-                    settings.useWideViewPort = true
+                    // Reflow to the screen width instead of zooming a desktop-width page out; wide tables and code scroll sideways inside themselves.
+                    settings.loadWithOverviewMode = false
+                    settings.useWideViewPort = false
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                    isVerticalScrollBarEnabled = false
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                             openExternalUrl(context, request.url)
@@ -112,41 +123,8 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
                 }
             },
             update = { webView ->
-                /* Inline KB images are served by an authenticated PHP endpoint, not off
-                 * /uploads, and the URLs arrive HMAC-signed because a WebView subresource
-                 * carries NO credential we control: loadDataWithBaseURL() gives the document
-                 * an origin, but the image fetch goes out on the system network stack with
-                 * no Authorization header (ApiClient's interceptor is OkHttp-only) and no
-                 * cookie of ours. The `?s=` capability in the URL is the whole credential.
-                 *
-                 * shouldOverrideUrlLoading() (in the factory above) does not fire for
-                 * subresources — it is a navigation callback — so the images load in place
-                 * rather than being bounced to an external browser.
-                 *
-                 * KbMediaUrl.rewriteContent() only moves those URLs onto the server this app
-                 * is configured against; see its KDoc for why that is both safe (the host is
-                 * not part of the signed payload) and necessary (the server signs against
-                 * $config_base_url, captured once at install time from HTTP_HOST).
-                 *
-                 * WHAT THAT COSTS, STATED RATHER THAN LEFT OUT. kb_media_serve.php sends
-                 * `Cache-Control: private, no-store, max-age=0` on every media response, so
-                 * these bytes are never cached anywhere: the WebView does not go through
-                 * OkHttp either (this app installs no shouldInterceptRequest), so the
-                 * OkHttp disk cache is not in this path. Every load of this document
-                 * re-downloads every inline image, where a /uploads URL carried no
-                 * Cache-Control at all and was heuristically cacheable. That is the
-                 * deliberate price of never persisting a capability URL or the file it
-                 * names; the only honest lever, if it ever bites, is a short
-                 * `private, max-age=` on image MIME types server-side — not a change here.
-                 *
-                 * Which is why the document is loaded only when it actually CHANGES.
-                 * AndroidView's update lambda runs on every recomposition, and every
-                 * loadDataWithBaseURL() is a fresh document that re-fetches every image, so
-                 * without this guard an unrelated recomposition costs a full round of image
-                 * downloads. A configuration change still recreates the WebView and
-                 * refetches, and the URLs baked into `article` expire on the server's
-                 * MediaToken::TTL_IMAGE — an article left on screen past that renders its
-                 * images broken until the screen is re-entered and the API re-queried. */
+                // Media links are signed and point at the configured server (KbMediaUrl). Load only when the
+                // document changes: the server sends no-store, so every load downloads every image again.
                 if (loadedDocument.html != articleHtml) {
                     webView.loadDataWithBaseURL(baseUrl, articleHtml, "text/html", "utf-8", null)
                     loadedDocument.html = articleHtml
@@ -160,21 +138,7 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
                 Text("Attachments", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(4.dp))
                 article.attachments.forEach { att ->
-                    /* att.url is now an absolute, HMAC-signed URL at the KB media endpoint
-                     * (the attachment loop in api/v1/kb.php — cited by symbol, the line
-                     * moves). It is handed to a SEPARATE browser app, which has neither our
-                     * header nor a cookie, so the signature is again the only credential —
-                     * and it is why this must stay a plain URL open and never gain an auth
-                     * header it could not carry anyway. forAttachment() confines that
-                     * capability token to the configured server and still resolves the
-                     * unsigned root-relative fallback exactly as before.
-                     *
-                     * NULL means it refused: the URL carries a token but names an origin
-                     * this app was not configured against, so opening it would hand the
-                     * capability to a host the server chose. The row stays visible with the
-                     * open action disabled, because a greyed-out button the user can ask
-                     * about beats a silent request to somewhere else. It cannot happen on an
-                     * install whose $config_base_url matches the URL in Server Setup. */
+                    // Signed link opened in another app. Null = it names another server, so opening is disabled.
                     val url = KbMediaUrl.forAttachment(att.url, baseUrl)
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -204,30 +168,36 @@ private class LoadedDocument {
     var html: String? = null
 }
 
-/** Wraps already-rewritten article HTML in the viewport and typography this screen shows it with. */
-private fun articleDocument(content: String): String = """
+/** Wraps already-rewritten article HTML in the viewport and theme colors this screen shows it with. */
+private fun articleDocument(
+    content: String, text: String, bg: String, muted: String, link: String, line: String, codeBg: String,
+): String = """
     <html><head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
-        body { font-family: sans-serif; padding: 16px; line-height: 1.5; font-size: 16px; }
-        img { max-width: 100%; height: auto; }
-        table { width: 100%; border-collapse: collapse; }
-        td, th { border: 1px solid #ccc; padding: 4px; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; padding: 4px 18px 40px; background: $bg; color: $text;
+               font: 16px/1.65 -apple-system, Roboto, 'Segoe UI', sans-serif; word-wrap: break-word; overflow-wrap: anywhere; }
+        h1, h2, h3, h4 { line-height: 1.25; margin: 1.4em 0 .5em; font-weight: 650; }
+        h1 { font-size: 1.55em; } h2 { font-size: 1.3em; } h3 { font-size: 1.1em; }
+        p { margin: 0 0 1em; } ul, ol { padding-left: 1.4em; margin: 0 0 1em; } li { margin: .25em 0; }
+        a { color: $link; }
+        img, video, iframe { max-width: 100%; height: auto; border-radius: 8px; }
+        blockquote { margin: 1em 0; padding: .1em 1em; border-left: 3px solid $line; color: $muted; }
+        hr { border: 0; border-top: 1px solid $line; margin: 1.5em 0; }
+        pre, code { background: $codeBg; border-radius: 6px; font-family: monospace; font-size: .9em; }
+        code { padding: .1em .35em; }
+        pre { padding: 12px; overflow-x: auto; white-space: pre; } pre code { padding: 0; background: none; }
+        table { display: block; overflow-x: auto; border-collapse: collapse; max-width: 100%; margin: 0 0 1em; }
+        td, th { border: 1px solid $line; padding: 6px 10px; text-align: left; overflow-wrap: normal; word-wrap: normal; }
+        th { background: $codeBg; }
     </style>
     </head><body>$content</body></html>
 """.trimIndent()
 
 /**
- * Opens a URL sourced from KB article HTML/attachments in an external app. Restricted to http(s)
- * only — article content originates from the trusted backend today, but this is defense-in-depth
- * against a stored-HTML/URL injection issue rejecting schemes like `intent://`, `file://`, `javascript:`.
- *
- * It is also the ONE place a URL leaves this app, which is why the capability-token rule is
- * enforced here as well as in KbMediaUrl.forAttachment(): a hyperlinked KB attachment inside the
- * article reaches an external browser through shouldOverrideUrlLoading(), not through the
- * attachment list, and a `?s=` capability handed to a host we were not configured against is a
- * token leaving for somewhere the user never named. Refusing is a toast, not a silent no-op,
- * because a dead tap with no explanation is the worst of the three outcomes.
+ * Opens an http(s) URL from article HTML or attachments in another app. A signed (`?s=`) link to a server
+ * other than the configured one is refused: the signature is a credential.
  */
 private fun openExternalUrl(context: Context, uri: Uri?) {
     if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https")) return
