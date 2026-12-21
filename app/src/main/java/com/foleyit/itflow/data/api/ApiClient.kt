@@ -24,6 +24,7 @@ object ApiClient {
     private var _service: ApiService? = null
     private var _appContext: Context? = null
     private var _cache: Cache? = null
+    private var _http: OkHttpClient? = null
 
     val serverUrl get() = _serverUrl
 
@@ -45,6 +46,18 @@ object ApiClient {
         try { _cache?.evictAll() } catch (_: Exception) {}
     }
     fun setTrustedCert(sha: String?) { _trustedCertSha = sha; _service = buildService() }
+
+    /**
+     * GET a file of the configured server for the WebView, only when the user accepted its certificate
+     * (the WebView cannot know that). Null = let the WebView load it itself. Never call on the main thread.
+     */
+    fun fetchPinned(url: String): okhttp3.Response? {
+        if (_trustedCertSha.isNullOrEmpty() || !url.startsWith("$_serverUrl/")) return null
+        val client = _http ?: return null
+        val request = okhttp3.Request.Builder().url(url).header(KEEP_SESSION_HEADER, "1").build()
+        val response = runCatching { client.newCall(request).execute() }.getOrNull() ?: return null
+        return if (response.isSuccessful) response else { response.close(); null }
+    }
 
     fun service(): ApiService = _service ?: error("ApiClient not initialized")
 
@@ -135,7 +148,7 @@ object ApiClient {
 
         return Retrofit.Builder()
             .baseUrl("$_serverUrl/api/v1/")
-            .client(clientBuilder.build())
+            .client(clientBuilder.build().also { _http = it })
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
