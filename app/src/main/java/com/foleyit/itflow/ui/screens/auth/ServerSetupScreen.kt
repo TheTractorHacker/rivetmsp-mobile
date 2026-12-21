@@ -28,6 +28,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.foleyit.itflow.data.api.ApiClient
+import com.foleyit.itflow.data.api.ServerUrl
 import com.foleyit.itflow.data.local.AppPreferences
 import com.foleyit.itflow.data.ssl.FingerprintTrustManager
 import com.foleyit.itflow.data.ssl.probeCertificate
@@ -54,9 +55,11 @@ fun ServerSetupScreen(prefs: AppPreferences, onDone: () -> Unit) {
     fun connect(trustedSha: String? = null) {
         val cleanUrl = normalizeServerUrl(url)
         url = cleanUrl
-        if (!cleanUrl.startsWith("https://") || cleanUrl.length <= "https://".length) {
-            error = "URL must start with https://"; return
-        }
+        /* Server Setup is the only place this URL is authored, so it is where a
+         * hostile-looking one is cheapest to stop. It also becomes the WebView
+         * baseUrl of KB articles and the origin KbMediaUrl writes into their
+         * src/href attributes. */
+        ServerUrl.rejectionReason(cleanUrl)?.let { error = it; return }
         loading = true; error = null
         scope.launch {
             try {
