@@ -131,7 +131,7 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
                         code { padding: .1em .35em; }
                         pre { padding: 12px; overflow-x: auto; white-space: pre; } pre code { padding: 0; background: none; }
                         table { display: block; overflow-x: auto; border-collapse: collapse; max-width: 100%; margin: 0 0 1em; }
-                        td, th { border: 1px solid $line; padding: 6px 10px; text-align: left; }
+                        td, th { border: 1px solid $line; padding: 6px 10px; text-align: left; overflow-wrap: normal; word-wrap: normal; }
                         th { background: $codeBg; }
                     </style>
                     </head><body>${article.content ?: ""}</body></html>
