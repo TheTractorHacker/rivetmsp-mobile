@@ -209,6 +209,9 @@ fun MainScreen(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
+        // Edge-swipe opens the drawer only on top-level screens; on detail screens (articles, tickets) it
+        // competes with scrolling and horizontal swipes, and Back is the way out there anyway.
+        gesturesEnabled = isRootScreen || drawerState.isOpen,
         drawerContent = {
             AppDrawerContent(
                 userName = userName,
@@ -359,7 +362,12 @@ fun MainScreen(
             composable(Screen.OuttakeSign.route) {
                 OuttakeSignScreen(it.arguments?.getString("id")?.toIntOrNull() ?: 0, navController)
             }
-            composable(Screen.CreateTicket.route) { CreateTicketScreen(navController) }
+            composable(
+                Screen.CreateTicket.route,
+                arguments = listOf(androidx.navigation.navArgument("assetId") {
+                    type = androidx.navigation.NavType.IntType; defaultValue = 0
+                }),
+            ) { CreateTicketScreen(navController, assetId = it.arguments?.getInt("assetId")?.takeIf { id -> id > 0 }) }
             composable(Screen.Search.route) { SearchScreen(navController) }
             composable(Screen.TimeReport.route) { TimeSummaryScreen(navController) }
             composable(Screen.ReportsHub.route) { ReportsHubScreen(navController) }
