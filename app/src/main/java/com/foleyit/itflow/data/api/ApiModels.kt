@@ -787,7 +787,7 @@ data class SendChatMessageRequest(val message: String)
 
 // ── Knowledge Base ───────────────────────────────────────────────────────────
 data class KbCategory(
-    val id: Int, val name: String,
+    val id: Int, @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) val name: String,
     @SerializedName("parent_id") val parentId: Int,
     @SerializedName("client_id") val clientId: Int
 )
@@ -795,23 +795,23 @@ data class KbCategory(
 data class KbArticlesResponse(override val data: List<KbArticleSummary>, override val total: Int) : PagedResponse<KbArticleSummary>
 
 data class KbArticleSummary(
-    val id: Int, val title: String,
+    val id: Int, @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) val title: String,
     @SerializedName("category_id") val categoryId: Int,
-    @SerializedName("category_name") val categoryName: String?,
+    @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) @SerializedName("category_name") val categoryName: String?,
     @SerializedName("client_id") val clientId: Int,
-    @SerializedName("client_name") val clientName: String?,
+    @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) @SerializedName("client_name") val clientName: String?,
     @SerializedName("client_visible") val clientVisible: Int,
     @SerializedName("updated_at") val updatedAt: String?
 )
 
-data class KbArticleAttachment(val id: Int, val name: String, val url: String)
+data class KbArticleAttachment(val id: Int, @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) val name: String, val url: String)
 
 data class KbArticleDetail(
-    val id: Int, val title: String, val content: String?,
+    val id: Int, @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) val title: String, val content: String?,
     @SerializedName("category_id") val categoryId: Int,
-    @SerializedName("category_name") val categoryName: String?,
+    @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) @SerializedName("category_name") val categoryName: String?,
     @SerializedName("client_id") val clientId: Int,
-    @SerializedName("client_name") val clientName: String?,
+    @com.google.gson.annotations.JsonAdapter(HtmlEntityStringAdapter::class) @SerializedName("client_name") val clientName: String?,
     @SerializedName("client_visible") val clientVisible: Int,
     @SerializedName("updated_at") val updatedAt: String?,
     val attachments: List<KbArticleAttachment>?

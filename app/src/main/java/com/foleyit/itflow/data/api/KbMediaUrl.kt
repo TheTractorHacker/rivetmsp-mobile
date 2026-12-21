@@ -49,7 +49,12 @@ object KbMediaUrl {
 
         if (wouldLeakCapability(url, base)) return null
 
-        return if (url.startsWith("http", ignoreCase = true)) url else "$base$url"
+        return when {
+            url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true) -> url
+            url.startsWith("/") -> "$base$url"
+            // Anything else glued onto the base could change the host ("@other.host/x").
+            else -> null
+        }
     }
 
     /** True when [url] is signed and not on the configured origin. Ask about the final URL, after repointing. */
@@ -66,10 +71,16 @@ object KbMediaUrl {
             else -> null
         } ?: return null
 
-        val path = pathAndQuery.substringBefore('?').substringBefore('#')
+        // A server installed under a subpath signs "<subpath>/agent/kb_media.php"; only our own subpath is stripped.
+        val basePath = afterAuthority(base.substringAfter("://")).orEmpty()
+        val rest = if (basePath.isNotEmpty() && pathAndQuery.startsWith("$basePath$ENDPOINT_PATH")) {
+            pathAndQuery.substring(basePath.length)
+        } else pathAndQuery
+
+        val path = rest.substringBefore('?').substringBefore('#')
         if (path != ENDPOINT_PATH) return null
 
-        return base + pathAndQuery
+        return base + rest
     }
 
     /** Path onwards, or null when the URL has no path. */
@@ -93,7 +104,7 @@ object KbMediaUrl {
 
     /** Same scheme and authority. A relative URL counts as ours; a protocol-relative one never does. */
     private fun isOnConfiguredOrigin(url: String, base: String): Boolean {
-        val urlOrigin = originOf(url) ?: return true
+        val urlOrigin = originOf(url) ?: return url.startsWith("/")
         val baseOrigin = originOf(base) ?: return false
         return urlOrigin == baseOrigin
     }
