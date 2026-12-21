@@ -357,6 +357,8 @@ interface ApiService {
     @PUT("me")
     suspend fun registerFcmToken(@Body body: FcmTokenRequest)
 
+    // A wrong password or MFA code answers 401 here; that must not sign the user out.
+    @retrofit2.http.Headers("${ApiClient.KEEP_SESSION_HEADER}: 1")
     @PUT("me")
     suspend fun registerBiometricKey(@Body body: BiometricKeyRequest)
 

@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 
 object ApiClient {
+    const val KEEP_SESSION_HEADER = "X-Keep-Session-On-401"
+
     private var _serverUrl: String = ""
     private var _token: String? = null
     private var _trustedCertSha: String? = null
@@ -113,8 +115,9 @@ object ApiClient {
             }
             // 401 auto-logout
             .addInterceptor { chain ->
-                val response = chain.proceed(chain.request())
-                if (response.code == 401 && _token != null) {
+                val keepSession = chain.request().header(KEEP_SESSION_HEADER) != null
+                val response = chain.proceed(chain.request().newBuilder().removeHeader(KEEP_SESSION_HEADER).build())
+                if (response.code == 401 && _token != null && !keepSession) {
                     clearHttpCache()
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         onUnauthorized?.invoke()

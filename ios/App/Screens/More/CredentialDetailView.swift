@@ -14,6 +14,12 @@ import RivetCore
     @State private var showPassword = false
     @State private var toast: String?
     @State private var asked = false
+    // Enrolling this device's key needs the account password (and MFA code), so it only happens
+    // when the server says it does not recognise the key.
+    @State private var needsEnrol = false
+    @State private var enrolPEM = ""
+    @State private var enrolPassword = ""
+    @State private var enrolCode = ""
 
     var body: some View {
         Group {
@@ -32,6 +38,14 @@ import RivetCore
             }
         }
         .animation(.default, value: toast)
+        .alert("Set up this device", isPresented: $needsEnrol) {
+            SecureField("Account password", text: $enrolPassword)
+            TextField("Two-factor code (if enabled)", text: $enrolCode)
+            Button("Confirm") { Task { await enrol() } }
+            Button("Cancel", role: .cancel) { enrolPassword = ""; enrolCode = "" }
+        } message: {
+            Text("Confirm your password to use biometrics for credentials on this device.")
+        }
     }
 
     private var gate: some View {
@@ -142,7 +156,24 @@ import RivetCore
         Task { try? await Task.sleep(nanoseconds: 1_800_000_000); toast = nil }
     }
 
-    /// Challenge -> biometric signature -> register this device's key -> fetch the credential.
+    /// The server's answers when it has no usable key for this device (api/v1/credentials.php).
+    private static let unknownKey: Set<String> = [
+        "No biometric key registered for this device", "Biometric verification failed", "Invalid registered biometric key"]
+
+    private func enrol() async {
+        guard let api = session.api else { return }
+        let password = enrolPassword, code = enrolCode.trimmingCharacters(in: .whitespaces)
+        enrolPassword = ""; enrolCode = ""
+        guard !password.isEmpty else { error = "Enter your account password to set up this device."; return }
+        do {
+            try await api.registerBiometricKey(pem: enrolPEM, password: password, totpCode: code.isEmpty ? nil : code)
+            await reveal()      // fresh challenge; the last one is spent
+        } catch {
+            self.error = userMessage(for: error)
+        }
+    }
+
+    /// Challenge -> biometric signature -> fetch the credential.
     private func reveal() async {
         guard !busy, let api = session.api else { return }
         busy = true; error = nil
@@ -153,13 +184,14 @@ import RivetCore
             let assertion = try await Task.detached(priority: .userInitiated) {
                 try BiometricSigner.sign(challenge: bytes, reason: "Show this credential")
             }.value
-            // Idempotent; covers the first use and a key recreated after a reset.
-            try await api.registerBiometricKey(pem: assertion.publicKeyPEM)
+            enrolPEM = assertion.publicKeyPEM
             detail = try await api.credential(id: id, challengeToken: challenge.challengeToken, signature: assertion.signatureBase64)
         } catch BiometricSignerError.cancelled {
             // Stay on the gate; the Verify button tries again.
         } catch let e as BiometricSignerError {
             error = e.errorDescription
+        } catch RivetError.http(403, let message) where Self.unknownKey.contains(message ?? "") {
+            needsEnrol = true
         } catch {
             self.error = userMessage(for: error)
         }

@@ -66,7 +66,7 @@ public final class APIClient: @unchecked Sendable {
     }
 
     @discardableResult
-    func perform(request: URLRequest) async throws -> Data {
+    func perform(request: URLRequest, signOutOn401: Bool = true) async throws -> Data {
         let data: Data, response: HTTPURLResponse
         do { (data, response) = try await transport.send(request) }
         catch let e as RivetError { throw e }
@@ -74,7 +74,7 @@ public final class APIClient: @unchecked Sendable {
         catch { throw RivetError.network(error.localizedDescription) }
 
         guard (200..<300).contains(response.statusCode) else {
-            if response.statusCode == 401, token != nil { onUnauthorized?() }
+            if response.statusCode == 401, signOutOn401, token != nil { onUnauthorized?() }
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
             throw RivetError.http(status: response.statusCode, message: message)
         }
@@ -117,7 +117,7 @@ public final class APIClient: @unchecked Sendable {
 
 private struct Empty: Encodable {}
 private struct StatusBody: Encodable { var statusId: Int }
-private struct RegisterKeyBody: Encodable { var devicePublicKeyPem: String }
+private struct RegisterKeyBody: Encodable { var devicePublicKeyPem: String; var currentPassword: String; var totpCode: String? }
 
 public extension APIClient {
     // Auth & profile
@@ -219,9 +219,12 @@ public extension APIClient {
     /// Step 1 of revealing a credential: a fresh challenge from the server.
     func biometricChallenge() async throws -> BiometricChallenge { try await get("auth") }
 
-    /// Registers this device's signing key (idempotent; the server keeps one per user, like the Android app).
-    func registerBiometricKey(pem: String) async throws {
-        try await sendVoid("PUT", "me", body: RegisterKeyBody(devicePublicKeyPem: pem))
+    /// Registers this device's signing key (the server keeps one per user). Needs the account password, and the
+    /// MFA code when MFA is on. A wrong one answers 401, which must not sign the user out.
+    func registerBiometricKey(pem: String, password: String, totpCode: String? = nil) async throws {
+        let body = RegisterKeyBody(devicePublicKeyPem: pem, currentPassword: password, totpCode: totpCode)
+        let request = try makeRequest("PUT", "me", body: AnyEncodable(body))
+        try await perform(request: request, signOutOn401: false)
     }
 
     /// Step 3: the credential with its secrets, proven by the signature over the challenge.

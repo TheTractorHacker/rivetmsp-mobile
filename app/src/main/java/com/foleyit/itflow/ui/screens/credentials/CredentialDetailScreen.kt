@@ -42,6 +42,11 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
     val context = LocalContext.current
     val localActivity = androidx.activity.compose.LocalActivity.current
     val snackbarHost = remember { SnackbarHostState() }
+    // Enrolling this device's key needs the account password (and MFA code), so it
+    // only happens when the server says it does not recognise the key.
+    var needsEnrol by remember { mutableStateOf(false) }
+    var enrolError by remember { mutableStateOf<String?>(null) }
+    var enrolBusy by remember { mutableStateOf(false) }
 
     // challengeToken/challengeBytes for the in-flight biometric step-up, set
     // just before showing the prompt and consumed once inside
@@ -75,21 +80,18 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                     }
                     scope.launch {
                         try {
-                            // Idempotent - cheap to always (re-)register in case this
-                            // is the first use, or the key was regenerated after a
-                            // biometric-enrollment invalidation.
-                            val pub = BiometricSigningKey.getOrCreatePublicKey()
-                            if (pub != null) {
-                                ApiClient.service().registerBiometricKey(
-                                    BiometricKeyRequest(BiometricSigningKey.publicKeyPem(pub))
-                                )
-                            }
-                            state = runCatching {
+                            state = Result.success(
                                 ApiClient.service().getCredential(id, challenge.challengeToken, signatureB64)
-                            }
+                            )
                             authenticated = true
                         } catch (e: Exception) {
-                            authError = "Verification failed: ${e.message}"
+                            val message = userMessage(e)
+                            if (isUnknownBiometricKey(e, message)) {
+                                enrolError = null
+                                needsEnrol = true
+                            } else {
+                                authError = message
+                            }
                         }
                     }
                 }
@@ -105,6 +107,26 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                 .setNegativeButtonText("Cancel")
                 .build()
             prompt.authenticate(info, crypto)
+        }
+    }
+
+    fun enrol(password: String, code: String) {
+        scope.launch {
+            enrolBusy = true
+            enrolError = null
+            try {
+                val pub = BiometricSigningKey.getOrCreatePublicKey()
+                    ?: error("Biometric key unavailable")
+                ApiClient.service().registerBiometricKey(
+                    BiometricKeyRequest(BiometricSigningKey.publicKeyPem(pub), password, code.ifBlank { null })
+                )
+                needsEnrol = false
+                authenticate() // fresh challenge; the last one is spent
+            } catch (e: Exception) {
+                enrolError = userMessage(e)
+            } finally {
+                enrolBusy = false
+            }
         }
     }
 
@@ -146,6 +168,15 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
         }
     }
 
+    if (needsEnrol) {
+        EnrolKeyDialog(
+            busy = enrolBusy,
+            error = enrolError,
+            onDismiss = { needsEnrol = false },
+            onSubmit = ::enrol,
+        )
+    }
+
     if (!authenticated) {
         Scaffold(
             topBar = {
@@ -167,6 +198,12 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                     Spacer(Modifier.height(8.dp))
                     Text("Verify your identity to view this credential", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(24.dp))
+                    authError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 24.dp))
+                        Spacer(Modifier.height(12.dp))
+                    }
                     Button(onClick = ::authenticate) {
                         Icon(Icons.Outlined.Fingerprint, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -303,4 +340,48 @@ private fun CredField(label: String, value: String, icon: androidx.compose.ui.gr
             onCopy?.let { IconButton(onClick = it, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.ContentCopy, "Copy", Modifier.size(18.dp)) } }
         }
     }
+}
+
+/** The server's answers when it has no usable key for this device (api/v1/credentials.php). */
+private fun isUnknownBiometricKey(e: Exception, message: String): Boolean =
+    e is retrofit2.HttpException && e.code() == 403 && message in setOf(
+        "No biometric key registered for this device",
+        "Biometric verification failed",
+        "Invalid registered biometric key",
+    )
+
+@Composable
+private fun EnrolKeyDialog(
+    busy: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onSubmit: (password: String, code: String) -> Unit,
+) {
+    var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Set up this device") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Confirm your password to use biometrics for credentials on this device.")
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it },
+                    label = { Text("Account password") }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                )
+                OutlinedTextField(
+                    value = code, onValueChange = { code = it },
+                    label = { Text("Two-factor code (if enabled)") }, singleLine = true,
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && password.isNotEmpty(), onClick = { onSubmit(password, code.trim()) }) {
+                Text(if (busy) "Checking…" else "Confirm")
+            }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } },
+    )
 }
