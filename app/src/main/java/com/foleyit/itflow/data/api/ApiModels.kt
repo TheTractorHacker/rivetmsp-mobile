@@ -437,8 +437,11 @@ data class CreateTicketRequest(
     val priority: String = "low",
     @SerializedName("assigned_to") val assignedTo: Int? = null,
     @SerializedName("category_id") val categoryId: Int? = null,
+    @SerializedName("contact_id") val contactId: Int? = null,
     @SerializedName("asset_id") val assetId: Int? = null
 )
+
+data class ContactsResponse(override val data: List<Contact>, override val total: Int) : PagedResponse<Contact>
 
 // ── Search ───────────────────────────────────────────────────────────────────
 data class SearchResult(

@@ -22,6 +22,7 @@ import com.foleyit.itflow.ui.components.LoadMoreRow
 import com.foleyit.itflow.ui.components.LoadingScreen
 import com.foleyit.itflow.ui.components.pressScale
 import com.foleyit.itflow.ui.navigation.Screen
+import com.foleyit.itflow.ui.util.PullToRefreshList
 import com.foleyit.itflow.ui.util.rememberPagedList
 import com.foleyit.itflow.ui.util.userMessage
 
@@ -139,6 +140,7 @@ fun AssetsScreen(navController: NavController) {
                 // instead of getting stuck on a false "No assets found".
                 displayedItems.isEmpty() && !ls.hasMore -> EmptyScreen("No assets found", Icons.Outlined.Devices)
                 else -> {
+                    PullToRefreshList(list) {
                     LazyColumn(
                         // bottom inset keeps the last row clear of the scan / + buttons
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
@@ -186,6 +188,7 @@ fun AssetsScreen(navController: NavController) {
                             item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }
                         }
                     }
+}
                 }
             }
         }

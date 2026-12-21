@@ -43,7 +43,8 @@ import com.foleyit.itflow.ui.util.userMessage
 fun DashboardScreen(navController: NavController) {
     var state by remember { mutableStateOf<Result<DashboardResponse>?>(null) }
     var appointmentsToday by remember { mutableStateOf<List<Appointment>>(emptyList()) }
-    var activeAlerts by remember { mutableIntStateOf(0) }
+    // null = the request failed; show "—" instead of a false "0 alerts / all caught up".
+    var activeAlerts by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     LaunchedEffect(Unit) { WorkClock.attach(context) }
@@ -69,7 +70,7 @@ fun DashboardScreen(navController: NavController) {
             }.getOrDefault(emptyList())
         }
         scope.launch {
-            activeAlerts = runCatching { ApiClient.service().getAlerts(status = "new").total }.getOrDefault(0)
+            activeAlerts = runCatching { ApiClient.service().getAlerts(status = "new").total }.getOrNull()
         }
     }
 
@@ -139,7 +140,8 @@ fun DashboardScreen(navController: NavController) {
                         add(PulseChip(dash.allOpen, "open", false) { navController.navigate(Screen.Tickets.route) })
                         if ((dash.dueToday ?: 0) > 0) add(PulseChip(dash.dueToday!!, "due today", false) { navController.navigate(Screen.Tickets.route) })
                         if ((dash.onsiteOpen ?: 0) > 0) add(PulseChip(dash.onsiteOpen!!, "on-site", false) { navController.navigate(Screen.Tickets.route) })
-                        if (activeAlerts > 0) add(PulseChip(activeAlerts, "alerts", true) { navController.navigate(Screen.Alerts.route) })
+                        val alerts = activeAlerts ?: 0
+                        if (alerts > 0) add(PulseChip(alerts, "alerts", true) { navController.navigate(Screen.Alerts.route) })
                     }
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(
