@@ -214,7 +214,10 @@ jobs:
           files: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/mapping/release/mapping.txt
-          draft: false
+          # A draft first: the signed APK is installed over the previous release and checked before
+          # anybody can download it. Publish by hand:  gh release edit <tag> --draft=false --latest
+          draft: true
           prerelease: false
-          make_latest: true
           name: RivetMSP Android ${{ github.ref_name }}
+          # Written for the people who use the app: add docs/release-notes/<tag>.md before tagging.
+          body_path: docs/release-notes/${{ github.ref_name }}.md
