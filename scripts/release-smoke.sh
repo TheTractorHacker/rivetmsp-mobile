@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Installs the MINIFIED release build on a running emulator/device and launches it. Fails if the
-# process dies or logs a fatal exception. Debug builds are not minified, so R8 problems such as the
+# Installs the MINIFIED release build on a running emulator/device and launches it, then restarts it
+# with saved data (release-smoke-storage.py). Fails if the process dies or logs a fatal exception. Debug builds are not minified, so R8 problems such as the
 # v1.32.0 startup crash (WorkDatabase constructor stripped) only show up here.
 #
 #   scripts/release-smoke.sh [path-to-app-release-unsigned.apk]
 #
-# Needs: adb on PATH (or ANDROID_HOME), build-tools (zipalign, apksigner), a booted device.
+# Needs: adb on PATH (or ANDROID_HOME), build-tools (zipalign, apksigner), python3, openssl and a
+# booted emulator with a rootable (google_apis) image. It uninstalls the app first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,3 +37,4 @@ if "$ADB" logcat -d -b crash | grep -q "FATAL EXCEPTION.*\|Process: $PKG"; then
   echo "FAIL: fatal exception in the release build"; "$ADB" logcat -d -b crash | head -40; exit 1
 fi
 echo "OK: minified release build launched and stayed up"
+ADB="$ADB" python3 -I scripts/release-smoke-storage.py

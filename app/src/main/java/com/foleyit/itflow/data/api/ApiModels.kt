@@ -843,3 +843,6 @@ data class AlertItem(
 data class AlertsResponse(val data: List<AlertItem>, val total: Int)
 
 data class AlertActionRequest(val source: String, val id: Int, val action: String)
+
+// ── Errors ──────────────────────────────────────────────────────────────────
+data class ApiErrorBody(val error: String?)
