@@ -100,9 +100,9 @@ class AppPreferences(context: Context) {
     private val drafts: ReplyDrafts? = securePrefs?.let { prefs ->
         ReplyDrafts(
             read = { runCatching { prefs.getString(REPLY_DRAFTS, null) }.getOrNull() },
-            write = { value ->
-                if (value == null) prefs.edit().remove(REPLY_DRAFTS).apply()
-                else prefs.edit().putString(REPLY_DRAFTS, value).apply()
+            write = { value, removing ->
+                val editor = prefs.edit().putString(REPLY_DRAFTS, value)
+                if (removing) editor.commit() else editor.apply()
             },
         )
     }

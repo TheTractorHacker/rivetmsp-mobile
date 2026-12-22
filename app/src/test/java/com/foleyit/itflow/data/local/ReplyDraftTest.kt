@@ -1,6 +1,7 @@
 package com.foleyit.itflow.data.local
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -8,7 +9,7 @@ class ReplyDraftTest {
 
     private var stored: String? = null
     private var time = 1_000_000L
-    private val drafts = ReplyDrafts({ stored }, { stored = it }, { time })
+    private val drafts = ReplyDrafts({ stored }, { value, _ -> stored = value }, { time })
 
     private val alex = "3@https://msp.example"
     private val sam = "4@https://msp.example"
@@ -48,7 +49,17 @@ class ReplyDraftTest {
     fun `a deliberate sign-out deletes`() {
         write()
         drafts.signedOut()
-        assertNull(stored)
+        assertFalse(stored!!.contains("Line one"))
+        drafts.signedIn(alex)
+        assertNull(drafts.load(alex, 103))
+    }
+
+    @Test
+    fun `a screen still open after sign-out cannot write the draft back`() {
+        write()
+        drafts.signedOut()
+        drafts.save(alex, 103, reply.copy(text = "typed on"))
+        assertNull(drafts.load(alex, 103))
         drafts.signedIn(alex)
         assertNull(drafts.load(alex, 103))
     }
