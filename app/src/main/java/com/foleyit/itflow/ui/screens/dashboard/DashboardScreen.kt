@@ -70,7 +70,7 @@ fun DashboardScreen(navController: NavController) {
                 { ApiClient.service().getTicketCount(mine, overdue, dueToday, assigned) },
                 { ApiClient.service().getTicketCountSaved(mine, overdue, dueToday, assigned) },
             )
-        }.getOrNull()
+        }
 
     suspend fun loadAll() = coroutineScope {
         val dashboard = async {
@@ -84,21 +84,22 @@ fun DashboardScreen(navController: NavController) {
         val overdue = async { count(mine = 1, overdue = 1) }
         val today = async { count(mine = 1, dueToday = 1) }
         val unassigned = async { count(assigned = "unassigned") }
-        val alerts = async { runCatching { ApiClient.service().getAlerts(status = "new").total }.getOrNull() }
+        val alerts = async { runCatching { ApiClient.service().getAlerts(status = "new").total } }
         val appointments = async {
             runCatching { ApiClient.service().getAppointments(when_ = "today", mine = 1) }.getOrDefault(emptyList())
         }
 
         val result = dashboard.await()
         val counts = listOf(overdue.await(), today.await(), unassigned.await())
+        fun <T> Result<T>.toCount(read: (T) -> Count) = fold(read, ::countFailure)
         attention = Attention(
-            myOverdue = counts[0]?.body?.total,
-            myToday = counts[1]?.body?.total,
-            unassigned = counts[2]?.body?.let { unassignedCount(it.total, it.data) },
-            alerts = alerts.await(),
+            myOverdue = counts[0].toCount { Count.Known(it.body.total) },
+            myToday = counts[1].toCount { Count.Known(it.body.total) },
+            unassigned = counts[2].toCount { unassignedCount(it.body.total, it.body.data) },
+            alerts = alerts.await().toCount { Count.Known(it) },
         )
         appointmentsToday = appointments.await()
-        savedAt = (counts.mapNotNull { it?.savedAt } + listOfNotNull(result.getOrNull()?.savedAt)).minOrNull()
+        savedAt = (counts.mapNotNull { it.getOrNull()?.savedAt } + listOfNotNull(result.getOrNull()?.savedAt)).minOrNull()
         state = result.map { it.body }
         result.getOrNull()?.body?.let { dash ->
             context.getSharedPreferences("widget_cache", android.content.Context.MODE_PRIVATE)
@@ -189,7 +190,11 @@ fun DashboardScreen(navController: NavController) {
                 }
 
                 attention?.let { waiting ->
-                    item { NeedsYou(waiting, ::open) { navController.navigate(Screen.Alerts.route) } }
+                    item {
+                        NeedsYou(waiting, savedCopy = savedAt != null, ::open) {
+                            navController.navigate(Screen.Alerts.route)
+                        }
+                    }
                 }
 
                 // Quick actions
@@ -307,23 +312,30 @@ fun DashboardScreen(navController: NavController) {
 
 /** What is waiting on this technician, each row opening its list. */
 @Composable
-private fun NeedsYou(attention: Attention, open: (TicketPreset) -> Unit, openAlerts: () -> Unit) {
+private fun NeedsYou(
+    attention: Attention,
+    savedCopy: Boolean,
+    open: (TicketPreset) -> Unit,
+    openAlerts: () -> Unit,
+) {
+    fun Count.shown() = (this as? Count.Known)?.value?.takeIf { it > 0 }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        attention.myOverdue?.takeIf { it > 0 }?.let {
+        attention.myOverdue.shown()?.let {
             NeedRow(it, "of my tickets overdue", Icons.Outlined.Warning, true) { open(TicketPreset.MY_OVERDUE) }
         }
-        attention.myToday?.takeIf { it > 0 }?.let {
+        attention.myToday.shown()?.let {
             NeedRow(it, "of my tickets due today", Icons.Outlined.Today, false) { open(TicketPreset.MY_TODAY) }
         }
-        attention.unassigned?.takeIf { it > 0 }?.let {
+        attention.unassigned.shown()?.let {
             NeedRow(it, "unassigned", Icons.Outlined.PersonOff, false) { open(TicketPreset.UNASSIGNED) }
         }
-        attention.alerts?.takeIf { it > 0 }?.let {
+        attention.alerts.shown()?.let {
             NeedRow(it, if (it == 1) "new alert" else "new alerts", Icons.Outlined.NotificationsActive, true, openAlerts)
         }
         val quiet = when {
             attention.allClear -> "Nothing is waiting on you."
-            attention.incomplete -> "Some numbers couldn't be loaded. Pull down to try again."
+            // Offline, the "Saved numbers from" line says enough; pulling down cannot help.
+            attention.incomplete && !savedCopy -> "Some numbers couldn't be loaded. Pull down to try again."
             else -> null
         }
         quiet?.let {

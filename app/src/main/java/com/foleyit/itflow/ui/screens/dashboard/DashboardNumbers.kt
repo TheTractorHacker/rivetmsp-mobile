@@ -5,26 +5,38 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
 
-/** What is waiting on this technician. A null count could not be loaded. */
-internal data class Attention(
-    val myOverdue: Int? = null,
-    val myToday: Int? = null,
-    val unassigned: Int? = null,
-    val alerts: Int? = null,
-) {
-    private val all get() = listOf(myOverdue, myToday, unassigned, alerts)
+/** One of the numbers about what is waiting on this technician. */
+internal sealed interface Count {
+    data class Known(val value: Int) : Count
+    /** Not for this person or this server: the row is left out and nothing is missing. */
+    object Hidden : Count
+    /** Should have loaded and did not. */
+    object Failed : Count
+}
 
-    /** Only when every count loaded and is zero; a failed load never reads as "all clear". */
-    val allClear: Boolean get() = all.all { it == 0 }
-    val incomplete: Boolean get() = all.any { it == null }
+/** A 403 is a role without the right; a 404 is an older server or a module that is off. */
+internal fun countFailure(error: Throwable): Count =
+    if (error is HttpException && (error.code() == 403 || error.code() == 404)) Count.Hidden else Count.Failed
+
+internal data class Attention(
+    val myOverdue: Count,
+    val myToday: Count,
+    val unassigned: Count,
+    val alerts: Count,
+) {
+    private val visible get() = listOf(myOverdue, myToday, unassigned, alerts).filter { it != Count.Hidden }
+
+    /** Only when every number this person can see loaded and is zero; a failed load never is. */
+    val allClear: Boolean get() = visible.isNotEmpty() && visible.all { it == Count.Known(0) }
+    val incomplete: Boolean get() = visible.any { it == Count.Failed }
 }
 
 /**
  * A server too old to know the "unassigned" filter ignores it and returns every ticket. Its rows
  * then carry an assignee, and the count must not be shown.
  */
-internal fun unassignedCount(total: Int, rows: List<TicketSummary>): Int? =
-    if (rows.any { !it.assignedTo.isNullOrBlank() }) null else total
+internal fun unassignedCount(total: Int, rows: List<TicketSummary>): Count =
+    if (rows.any { !it.assignedTo.isNullOrBlank() }) Count.Hidden else Count.Known(total)
 
 /** A response body, and when it was fetched if it is a saved copy rather than a fresh one. */
 internal data class Fetched<T>(val body: T, val savedAt: Long?)
