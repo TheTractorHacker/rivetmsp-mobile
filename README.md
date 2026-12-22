@@ -65,6 +65,16 @@ Captured on a Pixel 7 (Android 36) against a demo server with fictional data. Li
 | `beta` | Active development — new features land here first |
 | `release` | Stable builds only |
 
+### Releasing
+
+Write `docs/release-notes/vX.Y.Z.md`, raise the version in `app/build.gradle.kts`, then tag `vX.Y.Z` on `release`. The tag builds a **draft** GitHub release with the signed APK. It is not public yet:
+
+1. Download it (needs write access): `gh release download vX.Y.Z -p '*.apk'`
+2. Install it over the previous release and check sign-in, a running timer and offline data.
+3. Publish it: `gh release edit vX.Y.Z --draft=false --latest`
+
+Don't re-run the release job after publishing; it would turn the release back into a draft. `ios-v*` tags also make drafts.
+
 ---
 
 ## Related

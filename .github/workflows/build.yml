@@ -219,3 +219,5 @@ jobs:
           draft: true
           prerelease: false
           name: RivetMSP Android ${{ github.ref_name }}
+          # Written for the people who use the app: add docs/release-notes/<tag>.md before tagging.
+          body_path: docs/release-notes/${{ github.ref_name }}.md
