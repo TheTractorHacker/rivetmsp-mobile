@@ -132,13 +132,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # R8 problems (like the v1.32.0 startup crash) never show up in debug builds, so a release
-      # APK must actually start before it can be signed and published.
+      # APK must actually start, and start again with saved data, before it can be signed and published.
       - name: Install and launch the release APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
+          # The storage test taps through the app; the runner's default screen is too small for that.
+          profile: pixel_6
           disable-animations: true
           script: scripts/release-smoke.sh
 

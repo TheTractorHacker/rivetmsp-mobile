@@ -1,7 +1,11 @@
 package com.foleyit.itflow.data.local
 
 import android.content.Context
-import com.google.gson.Gson
+import android.util.Log
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,14 +65,63 @@ data class WorkClockState(
     private fun WorkSession.paused(now: Long): WorkSession =
         if (runningSince == null) this else copy(accumulatedMs = elapsedMs(now), runningSince = null)
 
-    fun encode(): String = Gson().toJson(this)
+    /**
+     * Written and read field by field, never by reflection: the release build renames fields, and
+     * that once left a saved timer unreadable and crashed the app at every start.
+     */
+    fun encode(): String = JsonObject().apply {
+        add("sessions", JsonArray().also { array ->
+            sessions.forEach { s ->
+                array.add(JsonObject().apply {
+                    addProperty("ticketId", s.ticketId)
+                    addProperty("number", s.number)
+                    addProperty("subject", s.subject)
+                    addProperty("client", s.client)
+                    addProperty("accumulatedMs", s.accumulatedMs)
+                    addProperty("runningSince", s.runningSince)
+                })
+            }
+        })
+        addProperty("logRequestFor", logRequestFor)
+    }.toString()
 
     companion object {
-        fun decode(json: String?): WorkClockState {
+        /**
+         * Never throws: whatever cannot be read is dropped and reported to [onDropped]. Also reads
+         * what releases up to 1.34.0 stored, under the one-letter names the shrinker gave the fields.
+         */
+        fun decode(json: String?, onDropped: (String) -> Unit = {}): WorkClockState {
             if (json.isNullOrBlank()) return WorkClockState()
-            return runCatching { Gson().fromJson(json, WorkClockState::class.java) }.getOrNull()
-                ?.let { s -> s.copy(sessions = s.sessions.orEmpty()) }
-                ?: WorkClockState()
+            val root = runCatching { JsonParser.parseString(json).asJsonObject }.getOrNull()
+                ?: return WorkClockState().also { onDropped("saved work timers are not readable") }
+            val stored = root.read("sessions", "a") { asJsonArray }
+            val sessions = stored?.mapNotNull { element ->
+                val session = runCatching { element.asJsonObject }.getOrNull()?.let(::session)
+                if (session == null) onDropped("a saved work timer is not readable")
+                session
+            }.orEmpty()
+            return WorkClockState(
+                sessions = sessions.distinctBy { it.ticketId },
+                logRequestFor = root.read("logRequestFor", "b") { asInt },
+            )
+        }
+
+        /** Only the ticket is required; a damaged field must not lose the start time. */
+        private fun session(o: JsonObject): WorkSession? {
+            val ticketId = o.read("ticketId", "a") { asInt }?.takeIf { it > 0 } ?: return null
+            return WorkSession(
+                ticketId = ticketId,
+                number = o.read("number", "b") { asInt } ?: 0,
+                subject = o.read("subject", "c") { asString }.orEmpty(),
+                client = o.read("client", "d") { asString },
+                accumulatedMs = (o.read("accumulatedMs", "e") { asLong } ?: 0L).coerceAtLeast(0L),
+                runningSince = o.read("runningSince", "f") { asLong },
+            )
+        }
+
+        private fun <T> JsonObject.read(name: String, oldName: String, value: JsonElement.() -> T): T? {
+            val element = get(name) ?: get(oldName) ?: return null
+            return if (element.isJsonNull) null else runCatching { element.value() }.getOrNull()
         }
     }
 }
@@ -106,7 +159,9 @@ object WorkClock {
     fun attach(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
-        _state.value = WorkClockState.decode(prefs()?.getString(KEY, null))
+        // getString throws if something else was stored under the key; that must not stop the app.
+        val saved = runCatching { prefs()?.getString(KEY, null) }.getOrNull()
+        _state.value = WorkClockState.decode(saved) { Log.w("WorkClock", "Dropped: $it") }
     }
 
     fun start(ticketId: Int, number: Int, subject: String, client: String?) =
