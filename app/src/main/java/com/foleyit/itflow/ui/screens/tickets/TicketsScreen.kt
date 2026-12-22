@@ -1,5 +1,10 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -14,7 +19,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.foleyit.itflow.data.api.ApiClient
@@ -111,8 +119,8 @@ fun TicketsScreen(navController: NavController) {
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it; list.onSearchChanged(it) },
-                modifier = Modifier.weight(1f).height(48.dp),
-                placeholder = { Text("Search tickets…", style = MaterialTheme.typography.bodyMedium) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Search", style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
                 trailingIcon = {
                     if (search.isNotEmpty()) {
@@ -274,7 +282,7 @@ LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(ls.items, key = { it.id }) { t ->
-                        TicketCard(t) { navController.navigate(Screen.TicketDetail.go(t.id)) }
+                        TicketCard(t, closed = true) { navController.navigate(Screen.TicketDetail.go(t.id)) }
                     }
                     if (ls.hasMore) {
                         item(key = "load_more") {
@@ -389,56 +397,53 @@ LazyColumn(
     } // end Scaffold
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TicketCard(ticket: TicketSummary, onClick: () -> Unit) {
+fun TicketCard(ticket: TicketSummary, closed: Boolean = false, onClick: () -> Unit) {
     val priorityColor = MaterialTheme.statusColors.forPriority(ticket.priority)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val overdue = !closed && ticket.dueAt?.let { isPastDue(it) } == true
     Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        Row(modifier = Modifier.padding(16.dp)) {
-            Surface(
-                color = priorityColor,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.width(4.dp).height(64.dp)
-            ) {}
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("#${ticket.number}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary)
-                    ticket.assignedTo?.let { assigned ->
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Outlined.Person, null,
-                            modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.outline)
-                        Spacer(Modifier.width(2.dp))
-                        Text(assigned, style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline)
-                    }
+        // The bar is drawn behind the row so it follows the card height without an intrinsic
+        // measurement, which would cut off a due date that wraps to a second line.
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .drawBehind {
+                    val width = 4.dp.toPx()
+                    drawRoundRect(
+                        color = priorityColor,
+                        topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, 0f),
+                        size = Size(width, size.height),
+                        cornerRadius = CornerRadius(width / 2),
+                    )
                 }
+                .semantics { contentDescription = "Priority ${ticket.priority.orEmpty()}" }
+                .padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    listOfNotNull("#${ticket.number}", ticket.assignedTo?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 Spacer(Modifier.height(4.dp))
-                Text(ticket.subject,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2)
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(ticket.subject, style = MaterialTheme.typography.titleSmall, maxLines = 3,
+                    overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                // Client and due date wrap onto two lines instead of squeezing each other.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (!ticket.client.isNullOrBlank()) {
-                        Icon(Icons.Outlined.Business, null,
-                            modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.outline)
-                        Spacer(Modifier.width(4.dp))
-                        Text(ticket.client,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline)
+                        Text(ticket.client, style = MaterialTheme.typography.bodySmall, color = muted)
                     }
-                    ticket.dueAt?.let { due ->
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Outlined.Schedule, null,
-                            modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.outline)
-                        Spacer(Modifier.width(2.dp))
-                        Text(fmtDate(due), style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline)
+                    ticket.dueAt?.takeIf { it.isNotBlank() }?.let { due ->
+                        Text(
+                            (if (overdue) "Overdue " else "Due ") + fmtDate(due),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (overdue) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (overdue) MaterialTheme.colorScheme.error else muted,
+                        )
                     }
                 }
             }
@@ -446,3 +451,7 @@ fun TicketCard(ticket: TicketSummary, onClick: () -> Unit) {
         }
     }
 }
+
+/** Server dates are `yyyy-MM-dd[ HH:mm:ss]`, so they compare as text against now in the same shape. */
+private fun isPastDue(due: String): Boolean =
+    due < java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())
