@@ -1,5 +1,10 @@
 package com.foleyit.itflow.ui.screens.assets
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -30,6 +35,7 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
     var state by remember { mutableStateOf<Result<AssetDetail>?>(null) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
     fun load() { scope.launch { state = runCatching { ApiClient.service().getAsset(id) } } }
@@ -97,34 +103,12 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                     item {
                         Button(
                             onClick = { navController.navigate(Screen.CreateTicket.go(a.id)) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             shape = MaterialTheme.shapes.extraLarge,
                         ) {
                             Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Create ticket for this asset", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-
-                    // Details
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text("Details", style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(8.dp))
-                                AssetRow("Client", a.client)
-                                AssetRow("Make", a.make)
-                                AssetRow("Model", a.model)
-                                AssetRow("OS", a.os)
-                                AssetRow("Location", a.locationName?.takeIf { it.isNotBlank() }
-                                    ?: a.physicalLocation)
-                                AssetRow("Contact", a.contactName)
-                                if (!a.contactPhone.isNullOrBlank())
-                                    AssetRow("Phone", a.contactPhone)
-                                AssetRow("Purchase Date", fmtDate(a.purchaseDate))
-                                AssetRow("Warranty Expires", fmtDate(a.warrantyExpire))
-                            }
                         }
                     }
 
@@ -157,6 +141,68 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                         }
                     }
 
+                    // Details
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text("Details", style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(8.dp))
+                                AssetRow("Client", a.client)
+                                AssetRow("Make", a.make)
+                                AssetRow("Model", a.model)
+                                AssetRow("OS", a.os)
+                                AssetRow("Location", a.locationName?.takeIf { it.isNotBlank() }
+                                    ?: a.physicalLocation)
+                                AssetRow("Contact", a.contactName)
+                                a.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .clickable(onClickLabel = "Call", role = Role.Button) {
+                                                // A tablet without a dialer must not crash the screen.
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_DIAL,
+                                                        Uri.fromParts("tel", phone, null)))
+                                                }.onFailure {
+                                                    scope.launch { snackbar.showSnackbar("No app on this device can call") }
+                                                }
+                                            }
+                                            .heightIn(min = 48.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text("Phone", modifier = Modifier.width(120.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Icon(Icons.Outlined.Phone, null, Modifier.size(16.dp),
+                                            tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(phone, style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                                AssetRow("Purchase Date", fmtDate(a.purchaseDate))
+                                val expired = isWarrantyExpired(a.warrantyExpire,
+                                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()))
+                                AssetRow("Warranty Expires",
+                                    fmtDate(a.warrantyExpire).let { if (expired) "$it (expired)" else it },
+                                    alert = expired)
+                            }
+                        }
+                    }
+
+                    if (!a.description.isNullOrBlank()) {
+                        item {
+                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("Description", style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(a.description)
+                                }
+                            }
+                        }
+                    }
+
                     // Notes
                     if (!a.notes.isNullOrBlank()) {
                         item {
@@ -177,22 +223,14 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
 }
 
 @Composable
-private fun AssetRow(label: String, value: String?) {
+private fun AssetRow(label: String, value: String?, alert: Boolean = false) {
     if (value.isNullOrBlank()) return
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text(label, modifier = Modifier.width(120.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Text(value, style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (alert) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     }
-}
-
-private fun assetTypeIcon(type: String?) = when (type?.lowercase()) {
-    "laptop"  -> Icons.Outlined.LaptopMac
-    "desktop" -> Icons.Outlined.DesktopWindows
-    "server"  -> Icons.Outlined.Dns
-    "phone", "mobile" -> Icons.Outlined.PhoneAndroid
-    "printer" -> Icons.Outlined.Print
-    "network", "switch", "router" -> Icons.Outlined.Router
-    else      -> Icons.Outlined.Devices
 }
