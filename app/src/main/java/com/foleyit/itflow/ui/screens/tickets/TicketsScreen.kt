@@ -402,7 +402,8 @@ LazyColumn(
 fun TicketCard(ticket: TicketSummary, closed: Boolean = false, onClick: () -> Unit) {
     val priorityColor = MaterialTheme.statusColors.forPriority(ticket.priority)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val overdue = !closed && ticket.dueAt?.let { isPastDue(it) } == true
+    val overdue = isOverdue(closed, ticket.dueAt, ticket.resolvedAt,
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
     Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
         // The bar is drawn behind the row so it follows the card height without an intrinsic
         // measurement, which would cut off a due date that wraps to a second line.
@@ -418,7 +419,10 @@ fun TicketCard(ticket: TicketSummary, closed: Boolean = false, onClick: () -> Un
                         cornerRadius = CornerRadius(width / 2),
                     )
                 }
-                .semantics { contentDescription = "Priority ${ticket.priority.orEmpty()}" }
+                .then(
+                    ticket.priority?.takeIf { it.isNotBlank() }
+                        ?.let { Modifier.semantics { contentDescription = "Priority $it" } } ?: Modifier
+                )
                 .padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -451,7 +455,3 @@ fun TicketCard(ticket: TicketSummary, closed: Boolean = false, onClick: () -> Un
         }
     }
 }
-
-/** Server dates are `yyyy-MM-dd[ HH:mm:ss]`, so they compare as text against now in the same shape. */
-private fun isPastDue(due: String): Boolean =
-    due < java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())
