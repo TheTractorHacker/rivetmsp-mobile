@@ -1,5 +1,12 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.semantics.Role
 import android.text.Html
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -70,6 +77,20 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
 
     // Sheets
     var showReply by rememberSaveable { mutableStateOf(false) }
+    // The unsent reply lives here so a failed send or a swiped-away sheet does not lose it. Who it
+    // is for is kept with the text: a client reply must not come back as an internal note.
+    var replyDraft by rememberSaveable { mutableStateOf("") }
+    var replyPublic by rememberSaveable { mutableStateOf(false) }
+    var replyOnsite by rememberSaveable { mutableStateOf(false) }
+    var replyStatusId by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun clearReplyDraft() {
+        replyDraft = ""
+        replyPublic = false
+        replyOnsite = false
+        replyStatusId = null
+    }
+    var replySending by remember { mutableStateOf(false) }
+    var replyError by remember { mutableStateOf<String?>(null) }
     var showStatusPicker by rememberSaveable { mutableStateOf(false) }
     var showAddWorksheet by rememberSaveable { mutableStateOf(false) }
     var showAddOuttake by rememberSaveable { mutableStateOf(false) }
@@ -157,22 +178,48 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
 
     if (showReply) {
         ReplySheet(
+            draft = replyDraft,
+            onDraftChange = { replyDraft = it; replyError = null },
+            sending = replySending,
+            error = replyError,
             defaultTimeWorked = timeWorkedString,
             statuses = statuses,
-            onDismiss = { showReply = false },
+            isPublic = replyPublic,
+            onPublicChange = { replyPublic = it },
+            onsite = replyOnsite,
+            onOnsiteChange = { replyOnsite = it },
+            selectedStatusId = replyStatusId,
+            onStatusChange = { replyStatusId = it },
+            onDiscard = { clearReplyDraft(); replyError = null },
+            onDismiss = {
+                showReply = false
+                replyError = null
+                // With nothing typed there is no draft, so the next one starts as an internal note.
+                if (replyDraft.isBlank() && !replySending) clearReplyDraft()
+            },
             onSubmit = { reply, type, timeWorked, onsite, statusId ->
+                replySending = true
+                replyError = null
                 scope.launch {
                     runCatching {
                         ApiClient.service().addReply(id, reply, type = type,
                             timeWorked = timeWorked.ifBlank { null }, onsite = onsite, statusId = statusId)
                     }.onSuccess {
+                        replySending = false
+                        clearReplyDraft()
+                        showReply = false
                         load()
                         WorkClock.stop(id)
                     }.onFailure {
-                        snackbar.showSnackbar("Failed to save ${if (type == "reply") "reply" else "note"}: ${userMessage(it)}")
+                        replySending = false
+                        // A dropped connection can happen after the server saved it, so do not
+                        // promise that nothing was sent.
+                        val message = if (it is java.io.IOException) {
+                            "No connection, so it may not have been sent. Your text is kept. Check the ticket before sending again."
+                        } else "Not saved: ${userMessage(it)} Your text is kept."
+                        if (showReply) replyError = message else snackbar.showSnackbar(message)
                     }
                 }
-                showReply = false
             }
         )
     }
@@ -256,6 +303,12 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
         }
     }
 
+    // A tablet without a dialer or a phone without a mail app must not crash the screen.
+    fun openContact(intent: Intent) {
+        runCatching { context.startActivity(intent) }
+            .onFailure { scope.launch { snackbar.showSnackbar("No app on this device can do that") } }
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -281,11 +334,6 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                             tint = if (timerRunning) MaterialTheme.colorScheme.primary
                                    else MaterialTheme.colorScheme.onSurface
                         )
-                    }
-                    if (statuses.isNotEmpty()) {
-                        IconButton(onClick = { showStatusPicker = true }) {
-                            Icon(Icons.Outlined.SwapVert, "Change Status")
-                        }
                     }
                 }
             )
@@ -388,11 +436,26 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                                 Text(ticket.subject, style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(12.dp))
-                                ticket.client?.let { InfoRow(Icons.Outlined.Business, it) }
-                                ticket.assignedTo?.let { InfoRow(Icons.Outlined.PersonOutline, "Assigned: $it") }
-                                ticket.contactName?.let { InfoRow(Icons.Outlined.ContactPage, it) }
-                                ticket.contactPhone?.let { InfoRow(Icons.Outlined.Phone, it) }
-                                ticket.dueAt?.let { InfoRow(Icons.Outlined.Schedule, "Due: ${fmtDate(it)}") }
+                                ticket.client?.takeIf { it.isNotBlank() }?.let { InfoRow(Icons.Outlined.Business, it) }
+                                ticket.assignedTo?.takeIf { it.isNotBlank() }?.let { InfoRow(Icons.Outlined.PersonOutline, "Assigned: $it") }
+                                ticket.contactName?.takeIf { it.isNotBlank() }?.let { InfoRow(Icons.Outlined.ContactPage, it) }
+                                ticket.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
+                                    InfoRow(Icons.Outlined.Phone, phone, actionLabel = "Call") {
+                                        openContact(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+                                    }
+                                }
+                                ticket.contactEmail?.takeIf { it.isNotBlank() }?.let { email ->
+                                    InfoRow(Icons.Outlined.Email, email, actionLabel = "Email") {
+                                        openContact(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
+                                    }
+                                }
+                                ticket.dueAt?.takeIf { it.isNotBlank() }?.let { due ->
+                                    val overdue = isOverdue(isResolved, due, ticket.resolvedAt,
+                                        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                                            .format(java.util.Date()))
+                                    InfoRow(Icons.Outlined.Schedule,
+                                        (if (overdue) "Overdue: " else "Due: ") + fmtDate(due), alert = overdue)
+                                }
                                 ticket.createdAt?.let { InfoRow(Icons.Outlined.CalendarToday, "Opened: ${fmtDate(it)}") }
                             }
                         }
@@ -522,20 +585,29 @@ private fun statusIcon(name: String): androidx.compose.ui.graphics.vector.ImageV
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReplySheet(
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    sending: Boolean,
+    error: String?,
+    isPublic: Boolean,
+    onPublicChange: (Boolean) -> Unit,
+    onsite: Boolean,
+    onOnsiteChange: (Boolean) -> Unit,
+    selectedStatusId: Int?,
+    onStatusChange: (Int?) -> Unit,
+    onDiscard: () -> Unit,
     defaultTimeWorked: String,
     statuses: List<TicketStatus>,
     onDismiss: () -> Unit,
     onSubmit: (reply: String, type: String, timeWorked: String, onsite: Boolean, statusId: Int?) -> Unit
 ) {
-    var reply by rememberSaveable { mutableStateOf("") }
     val (initialH, initialM) = remember(defaultTimeWorked) { parseHoursMinutes(defaultTimeWorked) }
     var hours by rememberSaveable { mutableIntStateOf(initialH) }
     var minutes by rememberSaveable { mutableIntStateOf(initialM) }
-    var onsite by rememberSaveable { mutableStateOf(false) }
+    // True when the sheet opens with text left over from before.
+    var restored by rememberSaveable { mutableStateOf(draft.isNotBlank()) }
     // The API takes type "note" (stored Internal, staff-only) or "reply" (agent reply the client
     // can see; the server also moves the ticket to Waiting on Customer unless a status is chosen).
-    var isPublic by rememberSaveable { mutableStateOf(false) }
-    var selectedStatusId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     // Mirrors the web app's reply-form "Submit & set status to…" dropdown, which excludes
     // "New" (not a status a reply returns a ticket to) and "Closed" (only ever reached via
@@ -551,18 +623,27 @@ private fun ReplySheet(
             .navigationBarsPadding()) {
             Text(if (isPublic) "Reply to Client" else "Add Note",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (restored && draft.isNotBlank()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Unsent draft", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { restored = false; onDiscard() }, enabled = !sending) {
+                        Text("Discard")
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
             // Internal note / public reply toggle
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !isPublic,
-                    onClick = { isPublic = false },
+                    onClick = { onPublicChange(false) },
                     label = { Text("Internal note") },
                     leadingIcon = { Icon(Icons.Outlined.Lock, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = isPublic,
-                    onClick = { isPublic = true },
+                    onClick = { onPublicChange(true) },
                     label = { Text("Public reply") },
                     leadingIcon = { Icon(Icons.Outlined.Forum, null, Modifier.size(16.dp)) }
                 )
@@ -577,20 +658,21 @@ private fun ReplySheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !onsite,
-                    onClick = { onsite = false },
+                    onClick = { onOnsiteChange(false) },
                     label = { Text("Remote") },
                     leadingIcon = { Icon(Icons.Outlined.Wifi, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = onsite,
-                    onClick = { onsite = true },
+                    onClick = { onOnsiteChange(true) },
                     label = { Text("On-Site") },
                     leadingIcon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(16.dp)) }
                 )
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
-                value = reply, onValueChange = { reply = it },
+                value = draft, onValueChange = onDraftChange,
+                enabled = !sending,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(if (isPublic) "Reply" else "Note") },
                 minLines = 4, maxLines = 8
@@ -613,33 +695,52 @@ private fun ReplySheet(
                 ) {
                     FilterChip(
                         selected = selectedStatusId == null,
-                        onClick = { selectedStatusId = null },
+                        onClick = { onStatusChange(null) },
                         label = { Text("No change") }
                     )
                     statusOptions.forEach { s ->
                         FilterChip(
                             selected = selectedStatusId == s.id,
-                            onClick = { selectedStatusId = s.id },
+                            onClick = { onStatusChange(s.id) },
                             label = { Text(s.name) }
                         )
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
+            if (error != null) {
+                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer)
+                        Spacer(Modifier.width(8.dp))
+                        Text(error, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text("Cancel") }
                 Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = {
-                        if (reply.isNotBlank()) {
+                        if (draft.isNotBlank()) {
                             val timeWorked = if (hours > 0 || minutes > 0)
                                 "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00"
                             else ""
-                            onSubmit(reply, if (isPublic) "reply" else "note", timeWorked, onsite, selectedStatusId)
+                            onSubmit(draft, if (isPublic) "reply" else "note", timeWorked, onsite, selectedStatusId)
                         }
                     },
-                    enabled = reply.isNotBlank()
-                ) { Text(if (isPublic) "Send Reply" else "Add Note") }
+                    enabled = draft.isNotBlank() && !sending
+                ) {
+                    if (sending) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Sending…")
+                    } else Text(if (isPublic) "Send Reply" else "Add Note")
+                }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -675,20 +776,49 @@ private fun TimeStepper(label: String, value: Int, step: Int, range: IntRange, o
 }
 
 @Composable
-private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
-    Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.outline)
+private fun InfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    actionLabel: String? = null,
+    alert: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val tappable = onClick != null
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
+                        .heightIn(min = 48.dp)
+                } else Modifier.padding(bottom = 6.dp)
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, modifier = Modifier.size(15.dp),
+            tint = when {
+                alert -> MaterialTheme.colorScheme.error
+                tappable -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.outline
+            })
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(text, style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (alert) FontWeight.SemiBold else null,
+            color = when {
+                alert -> MaterialTheme.colorScheme.error
+                tappable -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            })
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReplyCard(reply: TicketReply, ticketId: Int, onDeleted: () -> Unit, onDeleteFailed: (String) -> Unit = {}) {
     // Backend type is 'Internal' going forward (matches the web app's own customer-hiding
     // filter); 'note' is kept for reading older entries created before that fix.
-    val isNote = reply.type.equals("note", ignoreCase = true) || reply.type.equals("Internal", ignoreCase = true)
-    val isFromCustomer = reply.type.equals("Client", ignoreCase = true)
+    val kind = ReplyKind.of(reply.type)
+    val isNote = kind == ReplyKind.INTERNAL_NOTE
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -739,75 +869,63 @@ private fun ReplyCard(reply: TicketReply, ticketId: Int, onDeleted: () -> Unit, 
                     Text(reply.by ?: "", style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold)
                     Text(fmtDate(reply.createdAt), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (isNote) {
-                    Surface(color = MaterialTheme.colorScheme.tertiaryContainer,
-                        shape = MaterialTheme.shapes.extraSmall) {
-                        Text("Note", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer)
-                    }
+                IconButton(onClick = { showDeleteDialog = true }) {
+                    Icon(Icons.Outlined.Delete, contentDescription = "Delete",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                 }
-                if (isFromCustomer) {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.extraSmall) {
-                        Text("Customer", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    }
+            }
+            Spacer(Modifier.height(8.dp))
+            // Badges wrap below the name so large text does not squeeze them.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ReplyBadge(
+                    when (kind) {
+                        ReplyKind.INTERNAL_NOTE -> Icons.Outlined.Lock
+                        ReplyKind.TO_CLIENT -> Icons.Outlined.Forum
+                        ReplyKind.FROM_CLIENT -> Icons.Outlined.PersonOutline
+                        ReplyKind.SYSTEM -> Icons.Outlined.Settings
+                    },
+                    kind.label,
+                    if (isNote) MaterialTheme.colorScheme.tertiaryContainer
+                    else MaterialTheme.colorScheme.secondaryContainer,
+                    if (isNote) MaterialTheme.colorScheme.onTertiaryContainer
+                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                reply.onsite?.let { onSite ->
+                    ReplyBadge(
+                        if (onSite) Icons.Outlined.LocationOn else Icons.Outlined.Wifi,
+                        if (onSite) "On-Site" else "Remote",
+                        MaterialTheme.colorScheme.surfaceVariant,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                reply.onsite?.let { ons ->
-                    Spacer(Modifier.width(4.dp))
-                    Surface(
-                        color = if (ons) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.extraSmall
-                    ) {
-                        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (ons) Icons.Outlined.LocationOn else Icons.Outlined.Wifi,
-                                null, Modifier.size(11.dp),
-                                tint = if (ons) MaterialTheme.colorScheme.onSecondaryContainer
-                                       else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.width(2.dp))
-                            Text(
-                                if (ons) "On-Site" else "Remote",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (ons) MaterialTheme.colorScheme.onSecondaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-                reply.timeWorked?.let { tw ->
-                    Spacer(Modifier.width(4.dp))
-                    Surface(color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.extraSmall) {
-                        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Timer, null, Modifier.size(11.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Spacer(Modifier.width(2.dp))
-                            Text(tw, style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        }
-                    }
+                reply.timeWorked?.takeIf { it.isNotBlank() && it != "00:00:00" }?.let {
+                    ReplyBadge(Icons.Outlined.Timer, it,
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top) {
-                Text(stripHtml(reply.body), modifier = Modifier.weight(1f))
-                IconButton(onClick = { showDeleteDialog = true },
-                    modifier = Modifier.size(28.dp).padding(start = 4.dp)) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete",
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
-                }
-            }
+            Text(stripHtml(reply.body))
+        }
+    }
+}
+
+@Composable
+private fun ReplyBadge(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    container: androidx.compose.ui.graphics.Color,
+    content: androidx.compose.ui.graphics.Color,
+) {
+    Surface(color = container, shape = MaterialTheme.shapes.extraSmall) {
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(12.dp), tint = content)
+            Spacer(Modifier.width(3.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = content)
         }
     }
 }
