@@ -49,7 +49,7 @@ private fun ticketStatusColor(hex: String?): Color = try {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TicketsScreen(navController: NavController) {
+fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
     var search by remember { mutableStateOf("") }
     var mineOnly by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -58,7 +58,9 @@ fun TicketsScreen(navController: NavController) {
     var categoryFilter by remember { mutableStateOf<Int?>(null) }
     var categories by remember { mutableStateOf<List<TicketCategory>>(emptyList()) }
     var savedViews by remember { mutableStateOf<List<SavedTicketView>>(emptyList()) }
-    var activeView by remember { mutableStateOf<SavedTicketView?>(null) }
+    var activeView by remember {
+        mutableStateOf(preset?.let { SavedTicketView(id = 0, name = it.title, icon = null, params = it.params) })
+    }
     var showViewsMenu by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val filtersActive = priorityFilter != null || onsiteFilter != null || categoryFilter != null
@@ -76,6 +78,7 @@ fun TicketsScreen(navController: NavController) {
                 categoryId = p["category_id"]?.toIntOrNull(),
                 overdue = p["overdue"]?.toIntOrNull(),
                 dueToday = p["due_today"]?.toIntOrNull(),
+                assigned = p["assigned"],
                 page = page
             )
         } else {
@@ -133,43 +136,45 @@ fun TicketsScreen(navController: NavController) {
                 shape = MaterialTheme.shapes.extraLarge,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
-            FilterChip(
-                selected = mineOnly,
-                onClick = { mineOnly = !mineOnly },
-                label = { Text("Mine", style = MaterialTheme.typography.labelMedium) }
-            )
-            Box {
-                IconButton(onClick = { showFilterSheet = true }) {
-                    Icon(Icons.Outlined.Tune, "Filters")
-                }
-                if (filtersActive) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = 8.dp)
-                            .size(8.dp)
-                            .background(MaterialTheme.colorScheme.error, CircleShape)
-                    )
-                }
-            }
-            if (savedViews.isNotEmpty()) {
+            if (preset == null) {
+                FilterChip(
+                    selected = mineOnly,
+                    onClick = { mineOnly = !mineOnly },
+                    label = { Text("Mine", style = MaterialTheme.typography.labelMedium) }
+                )
                 Box {
-                    IconButton(onClick = { showViewsMenu = true }) {
-                        Icon(Icons.Outlined.BookmarkBorder, "Saved Views")
+                    IconButton(onClick = { showFilterSheet = true }) {
+                        Icon(Icons.Outlined.Tune, "Filters")
                     }
-                    DropdownMenu(expanded = showViewsMenu, onDismissRequest = { showViewsMenu = false }) {
-                        savedViews.forEach { view ->
-                            DropdownMenuItem(
-                                text = { Text(view.name) },
-                                onClick = { showViewsMenu = false; applyView(view) }
-                            )
+                    if (filtersActive) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 8.dp)
+                                .size(8.dp)
+                                .background(MaterialTheme.colorScheme.error, CircleShape)
+                        )
+                    }
+                }
+                if (savedViews.isNotEmpty()) {
+                    Box {
+                        IconButton(onClick = { showViewsMenu = true }) {
+                            Icon(Icons.Outlined.BookmarkBorder, "Saved Views")
+                        }
+                        DropdownMenu(expanded = showViewsMenu, onDismissRequest = { showViewsMenu = false }) {
+                            savedViews.forEach { view ->
+                                DropdownMenuItem(
+                                    text = { Text(view.name) },
+                                    onClick = { showViewsMenu = false; applyView(view) }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        activeView?.let { view ->
+        activeView?.takeIf { preset == null }?.let { view ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -191,34 +196,36 @@ fun TicketsScreen(navController: NavController) {
         }
 
         // Segmented pill control for Open/Closed
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            Row(modifier = Modifier.padding(4.dp)) {
-                listOf("Open" to 0, "Closed" to 1).forEach { (label, index) ->
-                    val selected = selectedTab == index
-                    Surface(
-                        selected = selected,
-                        onClick = { selectedTab = index },
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
+        if (preset == null) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                Row(modifier = Modifier.padding(4.dp)) {
+                    listOf("Open" to 0, "Closed" to 1).forEach { (label, index) ->
+                        val selected = selectedTab == index
+                        Surface(
+                            selected = selected,
+                            onClick = { selectedTab = index },
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                            else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }

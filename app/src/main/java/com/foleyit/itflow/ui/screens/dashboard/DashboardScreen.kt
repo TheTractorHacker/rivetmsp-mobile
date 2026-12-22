@@ -1,5 +1,17 @@
 package com.foleyit.itflow.ui.screens.dashboard
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import com.foleyit.itflow.ui.screens.tickets.TicketPreset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import com.foleyit.itflow.ui.screens.tickets.isOverdue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,37 +54,65 @@ import com.foleyit.itflow.ui.util.userMessage
 @Composable
 fun DashboardScreen(navController: NavController) {
     var state by remember { mutableStateOf<Result<DashboardResponse>?>(null) }
+    var attention by remember { mutableStateOf<Attention?>(null) }
+    // When the numbers on screen are a saved copy, the time the oldest of them was fetched.
+    var savedAt by remember { mutableStateOf<Long?>(null) }
+    var refreshing by remember { mutableStateOf(false) }
     var appointmentsToday by remember { mutableStateOf<List<Appointment>>(emptyList()) }
-    // null = the request failed; show "—" instead of a false "0 alerts / all caught up".
-    var activeAlerts by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     LaunchedEffect(Unit) { WorkClock.attach(context) }
     val clock by WorkClock.state.collectAsState()
 
-    fun load() {
-        scope.launch {
-            val result = runCatching { ApiClient.service().getDashboard() }
-            state = result
-            result.getOrNull()?.let { dash ->
-                context.getSharedPreferences("widget_cache", android.content.Context.MODE_PRIVATE)
-                    .edit()
-                    .putInt("open", dash.allOpen)
-                    .putInt("overdue", dash.overdue)
-                    .apply()
-                val intent = android.content.Intent("android.appwidget.action.APPWIDGET_UPDATE")
-                context.sendBroadcast(intent)
+    suspend fun count(mine: Int? = null, overdue: Int? = null, dueToday: Int? = null, assigned: String? = null) =
+        runCatching {
+            freshOrSaved(
+                { ApiClient.service().getTicketCount(mine, overdue, dueToday, assigned) },
+                { ApiClient.service().getTicketCountSaved(mine, overdue, dueToday, assigned) },
+            )
+        }.getOrNull()
+
+    suspend fun loadAll() = coroutineScope {
+        val dashboard = async {
+            runCatching {
+                freshOrSaved(
+                    { ApiClient.service().getDashboardResponse() },
+                    { ApiClient.service().getDashboardSaved() },
+                )
             }
         }
-        scope.launch {
-            appointmentsToday = runCatching {
-                ApiClient.service().getAppointments(when_ = "today", mine = 1)
-            }.getOrDefault(emptyList())
+        val overdue = async { count(mine = 1, overdue = 1) }
+        val today = async { count(mine = 1, dueToday = 1) }
+        val unassigned = async { count(assigned = "unassigned") }
+        val alerts = async { runCatching { ApiClient.service().getAlerts(status = "new").total }.getOrNull() }
+        val appointments = async {
+            runCatching { ApiClient.service().getAppointments(when_ = "today", mine = 1) }.getOrDefault(emptyList())
         }
-        scope.launch {
-            activeAlerts = runCatching { ApiClient.service().getAlerts(status = "new").total }.getOrNull()
+
+        val result = dashboard.await()
+        val counts = listOf(overdue.await(), today.await(), unassigned.await())
+        attention = Attention(
+            myOverdue = counts[0]?.body?.total,
+            myToday = counts[1]?.body?.total,
+            unassigned = counts[2]?.body?.let { unassignedCount(it.total, it.data) },
+            alerts = alerts.await(),
+        )
+        appointmentsToday = appointments.await()
+        savedAt = (counts.mapNotNull { it?.savedAt } + listOfNotNull(result.getOrNull()?.savedAt)).minOrNull()
+        state = result.map { it.body }
+        result.getOrNull()?.body?.let { dash ->
+            context.getSharedPreferences("widget_cache", android.content.Context.MODE_PRIVATE)
+                .edit()
+                .putInt("open", dash.allOpen)
+                .putInt("overdue", dash.overdue)
+                .apply()
+            context.sendBroadcast(android.content.Intent("android.appwidget.action.APPWIDGET_UPDATE"))
         }
     }
+
+    fun load() { scope.launch { loadAll() } }
+
+    fun open(preset: TicketPreset) = navController.navigate(Screen.TicketList.go(preset))
 
     LaunchedEffect(Unit) { load() }
 
@@ -89,6 +129,11 @@ fun DashboardScreen(navController: NavController) {
                 else      -> "Working late?"
             }
 
+            @OptIn(ExperimentalMaterial3Api::class)
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { scope.launch { refreshing = true; loadAll(); refreshing = false } },
+            ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -128,28 +173,28 @@ fun DashboardScreen(navController: NavController) {
                     }
                 }
 
+                savedAt?.let { time ->
+                    item {
+                        Text(
+                            "Saved numbers from " + android.text.format.DateUtils.formatDateTime(
+                                context, time,
+                                android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                                    (if (android.text.format.DateUtils.isToday(time)) 0
+                                     else android.text.format.DateUtils.FORMAT_SHOW_DATE),
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                attention?.let { waiting ->
+                    item { NeedsYou(waiting, ::open) { navController.navigate(Screen.Alerts.route) } }
+                }
+
                 // Quick actions
                 item {
                     QuickActionsRow(navController)
-                }
-
-                // One-line pulse: only the counts that are not zero, so nothing takes space to say "0".
-                item {
-                    val pulse = buildList {
-                        if (dash.overdue > 0) add(PulseChip(dash.overdue, "overdue", true) { navController.navigate(Screen.Tickets.route) })
-                        add(PulseChip(dash.allOpen, "open", false) { navController.navigate(Screen.Tickets.route) })
-                        if ((dash.dueToday ?: 0) > 0) add(PulseChip(dash.dueToday!!, "due today", false) { navController.navigate(Screen.Tickets.route) })
-                        if ((dash.onsiteOpen ?: 0) > 0) add(PulseChip(dash.onsiteOpen!!, "on-site", false) { navController.navigate(Screen.Tickets.route) })
-                        val alerts = activeAlerts ?: 0
-                        if (alerts > 0) add(PulseChip(alerts, "alerts", true) { navController.navigate(Screen.Alerts.route) })
-                    }
-                    @OptIn(ExperimentalLayoutApi::class)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        pulse.forEach { PulseChipView(it) }
-                    }
                 }
 
                 if (appointmentsToday.isNotEmpty()) {
@@ -183,14 +228,14 @@ fun DashboardScreen(navController: NavController) {
                             )
                             if (dash.queue.isNotEmpty()) {
                                 Text(
-                                    "${dash.queue.size} ticket${if (dash.queue.size != 1) "s" else ""}",
+                                    "${dash.myOpen} ticket${if (dash.myOpen != 1) "s" else ""}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.outline
                                 )
                             }
                         }
                         TextButton(onClick = { navController.navigate(Screen.Tickets.route) }) {
-                            Text("See all")
+                            Text("All tickets")
                         }
                     }
                 }
@@ -232,7 +277,86 @@ fun DashboardScreen(navController: NavController) {
                         }
                     }
                 }
+
+                // Everyone's figures, below what is waiting on this technician.
+                item {
+                    Column(Modifier.padding(top = 4.dp)) {
+                        Text("Company", style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(8.dp))
+                        val pulse = buildList {
+                            add(PulseChip(dash.allOpen, "open", false) { open(TicketPreset.ALL_OPEN) })
+                            if (dash.overdue > 0) add(PulseChip(dash.overdue, "overdue", false) { open(TicketPreset.ALL_OVERDUE) })
+                            if ((dash.dueToday ?: 0) > 0) add(PulseChip(dash.dueToday!!, "due today", false) { open(TicketPreset.ALL_TODAY) })
+                            if ((dash.onsiteOpen ?: 0) > 0) add(PulseChip(dash.onsiteOpen!!, "on-site", false) { open(TicketPreset.ALL_ONSITE) })
+                        }
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            pulse.forEach { PulseChipView(it) }
+                        }
+                    }
+                }
             }
+            }
+        }
+    }
+}
+
+/** What is waiting on this technician, each row opening its list. */
+@Composable
+private fun NeedsYou(attention: Attention, open: (TicketPreset) -> Unit, openAlerts: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        attention.myOverdue?.takeIf { it > 0 }?.let {
+            NeedRow(it, "of my tickets overdue", Icons.Outlined.Warning, true) { open(TicketPreset.MY_OVERDUE) }
+        }
+        attention.myToday?.takeIf { it > 0 }?.let {
+            NeedRow(it, "of my tickets due today", Icons.Outlined.Today, false) { open(TicketPreset.MY_TODAY) }
+        }
+        attention.unassigned?.takeIf { it > 0 }?.let {
+            NeedRow(it, "unassigned", Icons.Outlined.PersonOff, false) { open(TicketPreset.UNASSIGNED) }
+        }
+        attention.alerts?.takeIf { it > 0 }?.let {
+            NeedRow(it, if (it == 1) "new alert" else "new alerts", Icons.Outlined.NotificationsActive, true, openAlerts)
+        }
+        val quiet = when {
+            attention.allClear -> "Nothing is waiting on you."
+            attention.incomplete -> "Some numbers couldn't be loaded. Pull down to try again."
+            else -> null
+        }
+        quiet?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun NeedRow(
+    value: Int,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    urgent: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = if (urgent) MaterialTheme.colorScheme.errorContainer
+                else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (urgent) MaterialTheme.colorScheme.onErrorContainer
+                       else MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(value.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(10.dp))
+            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Icon(Icons.Outlined.ChevronRight, null)
         }
     }
 }
@@ -340,7 +464,7 @@ private fun AppointmentSummaryCard(appt: Appointment, onClick: () -> Unit) {
                         color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold)
                 }
                 Text(appt.subject, style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium, maxLines = 1)
+                    fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 appt.client?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline)
@@ -351,6 +475,7 @@ private fun AppointmentSummaryCard(appt: Appointment, onClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QueueTicketCard(
     ticket: TicketSummary,
@@ -359,74 +484,62 @@ private fun QueueTicketCard(
     onClick: () -> Unit,
 ) {
     val priorityColor = MaterialTheme.statusColors.forPriority(ticket.priority)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val overdue = isOverdue(false, ticket.dueAt, ticket.resolvedAt,
+        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
     Card(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = priorityColor,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.width(4.dp).height(56.dp)
-            ) {}
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "#${ticket.number}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+        // The bar is drawn behind the row so it follows the card height at any text size.
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .drawBehind {
+                    val width = 4.dp.toPx()
+                    drawRoundRect(
+                        color = priorityColor,
+                        topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, 0f),
+                        size = Size(width, size.height),
+                        cornerRadius = CornerRadius(width / 2),
                     )
-                    ticket.assignedTo?.let { assigned ->
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Outlined.Person, null, Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.outline)
-                        Spacer(Modifier.width(2.dp))
-                        Text(assigned, style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline)
-                    }
                 }
-                Spacer(Modifier.height(3.dp))
+                .then(
+                    ticket.priority?.takeIf { it.isNotBlank() }
+                        ?.let { Modifier.semantics { contentDescription = "Priority $it" } } ?: Modifier
+                )
+                .padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    ticket.subject,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2
+                    listOfNotNull("#${ticket.number}", ticket.status?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Business, null, Modifier.size(12.dp),
-                        tint = MaterialTheme.colorScheme.outline)
-                    Spacer(Modifier.width(4.dp))
-                    Text(ticket.client ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline)
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                ticket.status?.let { status ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.small
-                    ) {
+                Text(ticket.subject, style = MaterialTheme.typography.titleSmall,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (!ticket.client.isNullOrBlank()) {
+                        Text(ticket.client, style = MaterialTheme.typography.bodySmall, color = muted)
+                    }
+                    ticket.dueAt?.takeIf { it.isNotBlank() }?.let { due ->
                         Text(
-                            status,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            (if (overdue) "Overdue " else "Due ") + fmtDate(due),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (overdue) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (overdue) MaterialTheme.colorScheme.error else muted,
                         )
                     }
                 }
-                val running = session?.running == true
-                FilledTonalIconButton(
-                    onClick = onToggleClock,
-                    modifier = Modifier.padding(top = 6.dp).size(40.dp),
-                ) {
-                    Icon(
-                        if (running) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
-                        contentDescription = if (running) "Pause timer on #${ticket.number}"
-                                             else "Start timer on #${ticket.number}",
-                    )
-                }
+            }
+            Spacer(Modifier.width(8.dp))
+            val running = session?.running == true
+            FilledTonalIconButton(onClick = onToggleClock) {
+                Icon(
+                    if (running) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
+                    contentDescription = if (running) "Pause timer on #${ticket.number}"
+                                         else "Start timer on #${ticket.number}",
+                )
             }
         }
     }

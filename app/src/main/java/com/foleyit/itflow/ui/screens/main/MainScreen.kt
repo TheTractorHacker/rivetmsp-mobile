@@ -312,6 +312,22 @@ fun MainScreen(
         ) {
             composable(Screen.Dashboard.route) { DashboardScreen(navController) }
             composable(Screen.Tickets.route) { TicketsScreen(navController) }
+            composable(Screen.TicketList.route) {
+                val preset = com.foleyit.itflow.ui.screens.tickets.TicketPreset.entries
+                    .firstOrNull { p -> p.name == it.arguments?.getString("preset") }
+                    ?: com.foleyit.itflow.ui.screens.tickets.TicketPreset.ALL_OPEN
+                Column {
+                    TopAppBar(
+                        title = { Text(preset.title) },
+                        navigationIcon = {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
+                            }
+                        }
+                    )
+                    TicketsScreen(navController, preset)
+                }
+            }
             composable(Screen.TicketDetail.route) {
                 TicketDetailScreen(it.arguments?.getString("id")?.toIntOrNull() ?: 0, navController)
             }

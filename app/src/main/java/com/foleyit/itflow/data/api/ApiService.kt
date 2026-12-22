@@ -143,8 +143,37 @@ interface ApiService {
         @Query("onsite") onsite: Int? = null,
         @Query("category_id") categoryId: Int? = null,
         @Query("overdue") overdue: Int? = null,
-        @Query("due_today") dueToday: Int? = null
+        @Query("due_today") dueToday: Int? = null,
+        @Query("assigned") assigned: String? = null
     ): TicketsResponse
+
+    // Dashboard numbers. The same requests twice: fresh from the server, and the saved copy
+    // for when the server cannot be reached.
+    @Headers("Cache-Control: max-age=0")
+    @GET("dashboard")
+    suspend fun getDashboardResponse(): retrofit2.Response<DashboardResponse>
+
+    @Headers("Cache-Control: only-if-cached, max-stale=2147483647")
+    @GET("dashboard")
+    suspend fun getDashboardSaved(): retrofit2.Response<DashboardResponse>
+
+    @Headers("Cache-Control: max-age=0")
+    @GET("tickets")
+    suspend fun getTicketCount(
+        @Query("mine") mine: Int? = null,
+        @Query("overdue") overdue: Int? = null,
+        @Query("due_today") dueToday: Int? = null,
+        @Query("assigned") assigned: String? = null
+    ): retrofit2.Response<TicketsResponse>
+
+    @Headers("Cache-Control: only-if-cached, max-stale=2147483647")
+    @GET("tickets")
+    suspend fun getTicketCountSaved(
+        @Query("mine") mine: Int? = null,
+        @Query("overdue") overdue: Int? = null,
+        @Query("due_today") dueToday: Int? = null,
+        @Query("assigned") assigned: String? = null
+    ): retrofit2.Response<TicketsResponse>
 
     // Ticket live chat
     @GET("tickets/{id}/chat")
