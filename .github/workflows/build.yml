@@ -2,10 +2,10 @@ name: Build APK
 
 on:
   push:
-    branches: [beta]
+    branches: [beta, release]
     tags: ['v*']
   pull_request:
-    branches: [beta]
+    branches: [beta, release]
 
 permissions:
   contents: read
