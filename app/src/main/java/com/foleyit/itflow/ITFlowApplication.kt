@@ -20,6 +20,7 @@ class ITFlowApplication : Application() {
         CrashReporter.install(this)
         prefs = AppPreferences(this)
         NotificationHelper.createChannel(this)
+        ApiClient.attach(this)
         runBlocking {
             val url     = prefs.serverUrl.first()
             val token   = prefs.authToken.first()

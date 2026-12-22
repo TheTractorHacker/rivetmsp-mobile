@@ -208,10 +208,7 @@ def main():
         tap(wait("^Start timer on #1001$")[0], 3)
         wait("On the clock")
 
-        # A first sign-in saves nothing for offline use until the app has been started again.
-        print("Restart once so the numbers are saved")
-        restart()
-        wait("^My Queue")
+        # Straight from the first sign-in, with no restart in between: that session saves them too.
         time.sleep(5)
 
         print("Restart with the server off")
