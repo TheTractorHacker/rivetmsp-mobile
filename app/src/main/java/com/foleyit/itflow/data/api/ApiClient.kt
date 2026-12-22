@@ -30,6 +30,12 @@ object ApiClient {
 
     var onUnauthorized: (() -> Unit)? = null
 
+    /**
+     * Give the client the app context. Called at every app start, before any server is set up, so
+     * that the offline cache also exists in the session in which the server is first entered.
+     */
+    fun attach(context: Context) { _appContext = context.applicationContext }
+
     fun init(serverUrl: String, token: String?, trustedCertSha: String? = null, context: Context? = null) {
         _serverUrl = serverUrl.trimEnd('/')
         _token = token
