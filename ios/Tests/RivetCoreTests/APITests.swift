@@ -157,6 +157,17 @@ final class APIClientTests: XCTestCase {
         XCTAssertFalse(flag2.value, "a failed login must not look like an expired session")
     }
 
+    func testWrongCurrentPasswordDoesNotSignOut() async {
+        let t = MockTransport(); t.status = 401; t.body = Data(#"{"error":"Current password is incorrect"}"#.utf8)
+        let client = APIClient(serverURL: server, token: "x", transport: t)
+        let flag = Flag(); client.onUnauthorized = { flag.set() }
+        do {
+            try await client.updateProfile(UpdateProfileRequest(name: "A", email: "a@example.com", currentPassword: "no", newPassword: "newpassword"))
+            XCTFail()
+        } catch { XCTAssertEqual(userMessage(for: error), "Current password is incorrect") }
+        XCTAssertFalse(flag.value)
+    }
+
     func testTransportFailuresBecomeNetworkErrors() async {
         let t = MockTransport(); t.error = URLError(.notConnectedToInternet)
         do { _ = try await APIClient(serverURL: server, token: "x", transport: t).dashboard(); XCTFail() }

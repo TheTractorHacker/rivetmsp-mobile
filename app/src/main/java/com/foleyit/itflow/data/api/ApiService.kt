@@ -390,6 +390,8 @@ interface ApiService {
     @GET("me")
     suspend fun getProfile(): UserProfile
 
+    // A wrong current password answers 401 here; that must not sign the user out.
+    @retrofit2.http.Headers("${ApiClient.KEEP_SESSION_HEADER}: 1")
     @PUT("me")
     suspend fun updateProfile(@Body body: UpdateProfileRequest)
 
