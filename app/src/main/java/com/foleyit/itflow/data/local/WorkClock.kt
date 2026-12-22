@@ -143,25 +143,71 @@ fun timeWorkedField(ms: Long): String {
 }
 
 /**
+ * Where open timers are kept: one saved value for each person on each server, so that nobody else is
+ * shown the ticket subjects and client names in them, and signing out does not lose running time.
+ */
+class TimerStore(
+    private val read: (String) -> String?,
+    private val write: (String, String?) -> Unit,
+    private val onDropped: (String) -> Unit = {},
+) {
+    fun load(owner: String): WorkClockState = WorkClockState.decode(read(keyOf(owner)), onDropped)
+
+    fun save(owner: String, state: WorkClockState) = write(keyOf(owner), state.encode())
+
+    /**
+     * Releases up to 1.35.0 kept one value with no owner. It goes to whoever is signed in when the
+     * updated app first starts. With nobody signed in there is no telling whose it is, so it is set
+     * aside unread and never shown.
+     */
+    fun claimUnowned(signedIn: String?) {
+        val old = read(UNOWNED) ?: return
+        val target = signedIn?.let(::keyOf) ?: SET_ASIDE
+        if (read(target) == null) write(target, old)
+        write(UNOWNED, null)
+    }
+
+    private fun keyOf(owner: String) = "$UNOWNED@$owner"
+
+    private companion object {
+        const val UNOWNED = "state"
+        const val SET_ASIDE = "state.unowned"
+    }
+}
+
+/**
  * Process-wide holder, persisted so a running session survives leaving the ticket, the app being
  * swiped away and the phone rebooting (the start time is wall-clock, so time keeps counting).
+ * It only ever holds the timers of whoever is signed in; see [show].
  */
 object WorkClock {
     private const val PREFS = "work_clock"
-    private const val KEY = "state"
 
     private val _state = MutableStateFlow(WorkClockState())
     val state: StateFlow<WorkClockState> = _state.asStateFlow()
 
-    private var appContext: Context? = null
+    private var store: TimerStore? = null
+    private var owner: String? = null
 
+    /** Once, at app start. [signedIn] is "userId@serverUrl", or null when nobody is signed in. */
     @Synchronized
-    fun attach(context: Context) {
-        if (appContext != null) return
-        appContext = context.applicationContext
-        // getString throws if something else was stored under the key; that must not stop the app.
-        val saved = runCatching { prefs()?.getString(KEY, null) }.getOrNull()
-        _state.value = WorkClockState.decode(saved) { Log.w("WorkClock", "Dropped: $it") }
+    fun attach(context: Context, signedIn: String?) {
+        if (store != null) return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        store = TimerStore(
+            // getString throws if something else was stored under the key; that must not stop the app.
+            read = { runCatching { prefs.getString(it, null) }.getOrNull() },
+            write = { key, value -> prefs.edit().putString(key, value).apply() },
+            onDropped = { Log.w("WorkClock", "Dropped: $it") },
+        ).also { it.claimUnowned(signedIn) }
+        show(signedIn)
+    }
+
+    /** Call on every sign-in and sign-out. Other people's timers stay saved, unseen. */
+    @Synchronized
+    fun show(owner: String?) {
+        this.owner = owner
+        _state.value = owner?.let { store?.load(it) } ?: WorkClockState()
     }
 
     fun start(ticketId: Int, number: Int, subject: String, client: String?) =
@@ -178,15 +224,11 @@ object WorkClock {
         return true
     }
 
-    /** Sign-out: nothing from one account's day may carry into the next sign-in. */
-    fun clear() = mutate { WorkClockState() }
-
     @Synchronized
     private fun mutate(change: (WorkClockState) -> WorkClockState) {
+        val current = owner ?: return
         val next = change(_state.value)
         _state.value = next
-        prefs()?.edit()?.putString(KEY, next.encode())?.apply()
+        store?.save(current, next)
     }
-
-    private fun prefs() = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
