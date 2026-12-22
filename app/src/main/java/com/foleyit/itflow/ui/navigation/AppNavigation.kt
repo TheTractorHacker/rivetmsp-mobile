@@ -15,6 +15,9 @@ sealed class Screen(val route: String) {
     object Login         : Screen("login")
     object Dashboard     : Screen("dashboard")
     object Tickets       : Screen("tickets")
+    object TicketList    : Screen("tickets/list/{preset}") {
+        fun go(preset: com.foleyit.itflow.ui.screens.tickets.TicketPreset) = "tickets/list/${preset.name}"
+    }
     object TicketDetail  : Screen("tickets/{id}")    { fun go(id: Int) = "tickets/$id" }
     object TicketChat    : Screen("tickets/{id}/chat") { fun go(id: Int) = "tickets/$id/chat" }
     object Clients       : Screen("clients")
