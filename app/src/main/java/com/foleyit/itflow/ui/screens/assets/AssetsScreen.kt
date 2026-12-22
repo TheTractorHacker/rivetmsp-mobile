@@ -39,17 +39,6 @@ private fun assetCategoryFor(rawType: String): String = when (rawType.trim().low
     else -> "Other"
 }
 
-/** Small icon per raw asset type, used on the leading icon tile of each row. */
-private fun assetTypeIcon(rawType: String?) = when (rawType?.trim()?.lowercase()) {
-    "laptop" -> Icons.Outlined.LaptopMac
-    "desktop" -> Icons.Outlined.DesktopWindows
-    "server" -> Icons.Outlined.Dns
-    "phone", "mobile" -> Icons.Outlined.PhoneAndroid
-    "printer" -> Icons.Outlined.Print
-    "network", "switch", "router" -> Icons.Outlined.Router
-    else -> Icons.Outlined.Devices
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssetsScreen(navController: NavController) {
@@ -89,8 +78,8 @@ fun AssetsScreen(navController: NavController) {
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it; list.onSearchChanged(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(48.dp),
-                placeholder = { Text("Search assets…", style = MaterialTheme.typography.bodyMedium) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                placeholder = { Text("Search", style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
                 trailingIcon = {
                     if (search.isNotEmpty()) {
@@ -173,10 +162,20 @@ fun AssetsScreen(navController: NavController) {
                                     headlineContent = { Text(a.name, fontWeight = FontWeight.Medium) },
                                     supportingContent = {
                                         Column {
-                                            Text(listOfNotNull(a.make, a.model).joinToString(" "))
+                                            val model = assetModelLine(a.make, a.model, a.type)
+                                            if (model.isNotBlank()) Text(model)
                                             if (!a.client.isNullOrBlank()) {
-                                                Text(a.client, style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.outline)
+                                                Text(a.client, style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            val extra = listOfNotNull(
+                                                a.serial?.takeIf { it.isNotBlank() }?.let { "Serial $it" },
+                                                // Almost everything is deployed, so only say when it is not.
+                                                a.status?.takeIf { it.isNotBlank() && !it.equals("Deployed", true) },
+                                            ).joinToString(" · ")
+                                            if (extra.isNotBlank()) {
+                                                Text(extra, style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
                                     },
