@@ -77,8 +77,18 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
 
     // Sheets
     var showReply by rememberSaveable { mutableStateOf(false) }
-    // The reply text lives here so a failed send or a swiped-away sheet does not lose it.
+    // The unsent reply lives here so a failed send or a swiped-away sheet does not lose it. Who it
+    // is for is kept with the text: a client reply must not come back as an internal note.
     var replyDraft by rememberSaveable { mutableStateOf("") }
+    var replyPublic by rememberSaveable { mutableStateOf(false) }
+    var replyOnsite by rememberSaveable { mutableStateOf(false) }
+    var replyStatusId by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun clearReplyDraft() {
+        replyDraft = ""
+        replyPublic = false
+        replyOnsite = false
+        replyStatusId = null
+    }
     var replySending by remember { mutableStateOf(false) }
     var replyError by remember { mutableStateOf<String?>(null) }
     var showStatusPicker by rememberSaveable { mutableStateOf(false) }
@@ -174,7 +184,19 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
             error = replyError,
             defaultTimeWorked = timeWorkedString,
             statuses = statuses,
-            onDismiss = { showReply = false; replyError = null },
+            isPublic = replyPublic,
+            onPublicChange = { replyPublic = it },
+            onsite = replyOnsite,
+            onOnsiteChange = { replyOnsite = it },
+            selectedStatusId = replyStatusId,
+            onStatusChange = { replyStatusId = it },
+            onDiscard = { clearReplyDraft(); replyError = null },
+            onDismiss = {
+                showReply = false
+                replyError = null
+                // With nothing typed there is no draft, so the next one starts as an internal note.
+                if (replyDraft.isBlank() && !replySending) clearReplyDraft()
+            },
             onSubmit = { reply, type, timeWorked, onsite, statusId ->
                 replySending = true
                 replyError = null
@@ -184,7 +206,7 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                             timeWorked = timeWorked.ifBlank { null }, onsite = onsite, statusId = statusId)
                     }.onSuccess {
                         replySending = false
-                        replyDraft = ""
+                        clearReplyDraft()
                         showReply = false
                         load()
                         WorkClock.stop(id)
@@ -567,6 +589,13 @@ private fun ReplySheet(
     onDraftChange: (String) -> Unit,
     sending: Boolean,
     error: String?,
+    isPublic: Boolean,
+    onPublicChange: (Boolean) -> Unit,
+    onsite: Boolean,
+    onOnsiteChange: (Boolean) -> Unit,
+    selectedStatusId: Int?,
+    onStatusChange: (Int?) -> Unit,
+    onDiscard: () -> Unit,
     defaultTimeWorked: String,
     statuses: List<TicketStatus>,
     onDismiss: () -> Unit,
@@ -575,11 +604,10 @@ private fun ReplySheet(
     val (initialH, initialM) = remember(defaultTimeWorked) { parseHoursMinutes(defaultTimeWorked) }
     var hours by rememberSaveable { mutableIntStateOf(initialH) }
     var minutes by rememberSaveable { mutableIntStateOf(initialM) }
-    var onsite by rememberSaveable { mutableStateOf(false) }
+    // True when the sheet opens with text left over from before.
+    var restored by rememberSaveable { mutableStateOf(draft.isNotBlank()) }
     // The API takes type "note" (stored Internal, staff-only) or "reply" (agent reply the client
     // can see; the server also moves the ticket to Waiting on Customer unless a status is chosen).
-    var isPublic by rememberSaveable { mutableStateOf(false) }
-    var selectedStatusId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     // Mirrors the web app's reply-form "Submit & set status to…" dropdown, which excludes
     // "New" (not a status a reply returns a ticket to) and "Closed" (only ever reached via
@@ -595,18 +623,27 @@ private fun ReplySheet(
             .navigationBarsPadding()) {
             Text(if (isPublic) "Reply to Client" else "Add Note",
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (restored && draft.isNotBlank()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Unsent draft", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { restored = false; onDiscard() }, enabled = !sending) {
+                        Text("Discard")
+                    }
+                }
+            }
             Spacer(Modifier.height(12.dp))
             // Internal note / public reply toggle
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !isPublic,
-                    onClick = { isPublic = false },
+                    onClick = { onPublicChange(false) },
                     label = { Text("Internal note") },
                     leadingIcon = { Icon(Icons.Outlined.Lock, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = isPublic,
-                    onClick = { isPublic = true },
+                    onClick = { onPublicChange(true) },
                     label = { Text("Public reply") },
                     leadingIcon = { Icon(Icons.Outlined.Forum, null, Modifier.size(16.dp)) }
                 )
@@ -621,13 +658,13 @@ private fun ReplySheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !onsite,
-                    onClick = { onsite = false },
+                    onClick = { onOnsiteChange(false) },
                     label = { Text("Remote") },
                     leadingIcon = { Icon(Icons.Outlined.Wifi, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = onsite,
-                    onClick = { onsite = true },
+                    onClick = { onOnsiteChange(true) },
                     label = { Text("On-Site") },
                     leadingIcon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(16.dp)) }
                 )
@@ -658,13 +695,13 @@ private fun ReplySheet(
                 ) {
                     FilterChip(
                         selected = selectedStatusId == null,
-                        onClick = { selectedStatusId = null },
+                        onClick = { onStatusChange(null) },
                         label = { Text("No change") }
                     )
                     statusOptions.forEach { s ->
                         FilterChip(
                             selected = selectedStatusId == s.id,
-                            onClick = { selectedStatusId = s.id },
+                            onClick = { onStatusChange(s.id) },
                             label = { Text(s.name) }
                         )
                     }
