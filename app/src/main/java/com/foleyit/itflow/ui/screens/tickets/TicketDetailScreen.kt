@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.ui.platform.LocalContext
+import com.foleyit.itflow.data.local.ReplyDraft
+import com.foleyit.itflow.ITFlowApplication
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -83,7 +86,25 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
     var replyPublic by rememberSaveable { mutableStateOf(false) }
     var replyOnsite by rememberSaveable { mutableStateOf(false) }
     var replyStatusId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Also kept on the phone, so it survives the app being closed by a call or a restart.
+    val prefs = (LocalContext.current.applicationContext as ITFlowApplication).prefs
+    var draftOwner by remember(id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(id) {
+        val owner = prefs.replyDraftOwner() ?: return@LaunchedEffect
+        if (replyDraft.isEmpty()) prefs.loadReplyDraft(owner, id)?.let {
+            replyDraft = it.text
+            replyPublic = it.isPublic
+            replyOnsite = it.onsite
+            replyStatusId = it.statusId
+        }
+        draftOwner = owner
+    }
+    LaunchedEffect(draftOwner, replyDraft, replyPublic, replyOnsite, replyStatusId) {
+        draftOwner?.let { prefs.saveReplyDraft(it, id, ReplyDraft(replyDraft, replyPublic, replyOnsite, replyStatusId)) }
+    }
     fun clearReplyDraft() {
+        // Removed here too: the screen may be gone before the effect above runs again.
+        draftOwner?.let { prefs.saveReplyDraft(it, id, null) }
         replyDraft = ""
         replyPublic = false
         replyOnsite = false
