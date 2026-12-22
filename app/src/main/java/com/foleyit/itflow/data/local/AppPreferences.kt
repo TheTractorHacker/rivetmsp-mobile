@@ -8,6 +8,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.foleyit.itflow.data.api.UserInfo
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
@@ -27,6 +28,7 @@ class AppPreferences(context: Context) {
         val THEME_MODE        = stringPreferencesKey("theme_mode")
         val COLOR_SEED        = stringPreferencesKey("color_seed")
         val NOTIF_PROMPTED    = booleanPreferencesKey("notification_permission_prompted")
+        private const val REPLY_DRAFTS = "reply_drafts"
     }
 
     private fun createSecurePrefs(): android.content.SharedPreferences {
@@ -83,6 +85,8 @@ class AppPreferences(context: Context) {
 
     suspend fun saveAuthData(token: String, user: UserInfo) {
         securePrefs?.edit()?.putString("auth_token", token)?.apply()
+        // Before the person is recorded as signed in, so nobody else's draft can be shown to them.
+        drafts?.signedIn("${user.id}@${ctx.dataStore.data.first()[SERVER_URL]}")
         ctx.dataStore.edit {
             it[USER_NAME]  = user.name
             it[USER_EMAIL] = user.email
@@ -91,8 +95,35 @@ class AppPreferences(context: Context) {
         }
     }
 
-    suspend fun clearAuth() {
+    // Reply drafts hold ticket text, so they sit in the encrypted file. Without that file there is
+    // nowhere safe to put them, and they stay in memory only. See [ReplyDrafts] for who keeps them.
+    private val drafts: ReplyDrafts? = securePrefs?.let { prefs ->
+        ReplyDrafts(
+            read = { runCatching { prefs.getString(REPLY_DRAFTS, null) }.getOrNull() },
+            write = { value, removing ->
+                val editor = prefs.edit().putString(REPLY_DRAFTS, value)
+                if (removing) editor.commit() else editor.apply()
+            },
+        )
+    }
+
+    /** Who drafts belong to right now: person and server. Null when nobody is signed in. */
+    suspend fun replyDraftOwner(): String? =
+        ctx.dataStore.data.first().let { data -> data[USER_ID]?.let { "$it@${data[SERVER_URL]}" } }
+
+    fun loadReplyDraft(owner: String, ticketId: Int): ReplyDraft? = drafts?.load(owner, ticketId)
+
+    fun saveReplyDraft(owner: String, ticketId: Int, draft: ReplyDraft?) {
+        drafts?.save(owner, ticketId, draft)
+    }
+
+    /**
+     * Sign out. [keepDrafts] is only for a session the server ended (401): the person did not ask to
+     * leave, so their unsent replies wait, unseen, for them to sign in again.
+     */
+    suspend fun clearAuth(keepDrafts: Boolean = false) {
         securePrefs?.edit()?.remove("auth_token")?.apply()
+        if (!keepDrafts) drafts?.signedOut()
         ctx.dataStore.edit {
             it.remove(USER_NAME)
             it.remove(USER_EMAIL)

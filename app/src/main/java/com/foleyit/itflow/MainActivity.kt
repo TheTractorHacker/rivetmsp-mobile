@@ -116,7 +116,7 @@ class MainActivity : FragmentActivity() {
                         ApiClient.onUnauthorized = {
                             MainScope().launch {
                                 runCatching { ApiClient.service().registerFcmToken(com.foleyit.itflow.data.api.FcmTokenRequest("")) }
-                                prefs.clearAuth()
+                                prefs.clearAuth(keepDrafts = true)
                                 ApiClient.clearToken()
                                 navController.navigate(Screen.Login.route) {
                                     popUpTo(0) { inclusive = true }
