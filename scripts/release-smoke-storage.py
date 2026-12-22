@@ -2,9 +2,11 @@
 """Restarts the MINIFIED release build with data already in storage.
 
 A fresh install has nothing saved, so it cannot show that saved data still reads back after R8
-(a running timer crashed every start in v1.34.0). This signs in against a stand-in server on this
+(a running timer crashed every start in v1.34.0). It also opens screens that parse their own data.
+This signs in against a stand-in server on this
 machine, starts a timer, then restarts the app: with the server off (saved numbers), with it on
-(all five main tabs), and with a damaged timer file.
+(all five main tabs, a ticket raised from an asset, a Knowledge Base article), and with a damaged
+timer file.
 
 Run by release-smoke.sh after it has installed the release APK on an emulator. Standard library,
 openssl and adb only. The damaged-file step needs a rootable image (google_apis).
@@ -54,6 +56,23 @@ ANSWERS = {
 }
 
 
+ARTICLE = {"id": 1, "title": "Smoke article", "category_id": 1, "category_name": "Smoke category",
+           "client_id": 0, "client_name": None, "client_visible": 0, "updated_at": "2026-01-01 09:00:00"}
+ANSWERS.update({
+    "assets/1": dict(ANSWERS["assets"]["data"][0], description=None, physical_location=None,
+                     location_name=None, location_city=None, location_state=None, contact_name="Smoke Contact",
+                     contact_phone=None, created_at=None, purchase_date=None, warranty_expire=None, notes=None),
+    "ticket-categories": [{"id": 1, "name": "Smoke category", "color": None}],
+    "tickets/2": dict(TICKET, id=2, number=1002, subject="Smoke raised ticket", details="Body",
+                      contact_name=None, contact_email=None, contact_phone=None, billable=False, replies=[]),
+    "kb/categories": [{"id": 1, "name": "Smoke category", "parent_id": 0, "client_id": 0}],
+    "kb/articles": page(ARTICLE),
+    "kb/articles/1": dict(ARTICLE, content="<p>Smoke article body</p>",
+                          attachments=[{"id": 1, "name": "smoke.pdf", "url": "/uploads/smoke.pdf"}]),
+})
+RAISED = []  # bodies of the tickets the app created
+
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, body):
         data = json.dumps(body).encode()
@@ -68,8 +87,11 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, ANSWERS[key]) if key in ANSWERS else self.reply(404, {"error": "not here"})
 
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if self.path.split("?")[0].endswith("/api/v1/auth"):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path.split("?")[0].endswith("/api/v1/tickets"):
+            RAISED.append(json.loads(body))
+            self.reply(200, {"id": 2})
+        elif self.path.split("?")[0].endswith("/api/v1/auth"):
             self.reply(200, {"token": "smoke-token", "user": {
                 "id": 1, "name": "Smoke Tester", "email": "smoke@example.com", "type": 1}})
         else:
@@ -192,6 +214,41 @@ def open_tabs():
         print(f"  {tab}: showed {expected!r}")
 
 
+def back_until(pattern):
+    for _ in range(4):
+        if find(pattern):
+            return
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
+    fail(f"could not get back to {pattern}")
+
+
+def raise_ticket_from_asset():
+    tap(max(wait("^Assets$"), key=lambda n: n[3]), 3)
+    tap(wait("SMOKE-PC")[0], 3)
+    wait("Smoke Contact")
+    tap(wait("^Create ticket for this asset$")[0], 3)
+    wait("^SMOKE-PC$")
+    type_into(wait(field=True)[0], "Smoke")
+    hide_keyboard()
+    tap(max(wait("^Create Ticket$"), key=lambda n: n[2]), 6)
+    wait("Smoke raised ticket")
+    # The field names the server reads: a shrinker renaming them would send something else.
+    if not RAISED or RAISED[-1].get("asset_id") != 1 or "subject" not in RAISED[-1]:
+        fail(f"ticket from asset sent {RAISED}")
+    print("  ticket from asset: created with the asset")
+    back_until("^Menu$")
+
+
+def open_article():
+    tap(wait("^Menu$")[0], 3)
+    tap(wait("^Knowledge Base$")[0], 3)
+    tap(wait("Smoke article")[0], 4)
+    wait("Smoke article body")
+    wait("smoke.pdf")
+    print("  Knowledge Base: article and attachment shown")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         cert, key = os.path.join(tmp, "cert.pem"), os.path.join(tmp, "key.pem")
@@ -223,6 +280,8 @@ def main():
         restart()
         wait("On the clock")
         open_tabs()
+        raise_ticket_from_asset()
+        open_article()
 
         print("Restart with a damaged timer file")
         adb("root")
