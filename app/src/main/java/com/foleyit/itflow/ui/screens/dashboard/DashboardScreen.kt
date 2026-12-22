@@ -61,7 +61,6 @@ fun DashboardScreen(navController: NavController) {
     var appointmentsToday by remember { mutableStateOf<List<Appointment>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    LaunchedEffect(Unit) { WorkClock.attach(context) }
     val clock by WorkClock.state.collectAsState()
 
     suspend fun count(mine: Int? = null, overdue: Int? = null, dueToday: Int? = null, assigned: String? = null) =

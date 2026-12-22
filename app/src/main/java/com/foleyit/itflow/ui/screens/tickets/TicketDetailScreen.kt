@@ -67,7 +67,6 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
 
     // Timer: the clock is app-wide (see WorkClock) so it keeps running when leaving this screen.
     val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { WorkClock.attach(context) }
     val clock by WorkClock.state.collectAsState()
     val session = clock.sessionFor(id)
     val timerRunning = session?.running == true

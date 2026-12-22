@@ -88,8 +88,6 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
-    val appContext = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { WorkClock.attach(appContext) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var userName by remember { mutableStateOf("") }
     var userEmail by remember { mutableStateOf("") }
@@ -186,7 +184,6 @@ fun MainScreen(
             }
             // Local state is always cleared, even if the server call failed.
             try { prefs.clearAuth() } finally {
-                WorkClock.clear()
                 ApiClient.clearToken()
                 onLoggedOut()
             }

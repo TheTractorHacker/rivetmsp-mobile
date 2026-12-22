@@ -176,9 +176,10 @@ fun ProfileScreen(
                         currentPassword = currentPass, newPassword = newPass
                     ))
                 }
-                val currentToken = prefs.authToken.first() ?: ""
-                prefs.saveAuthData(currentToken,
-                    UserInfo(profile?.id ?: 0, name.trim(), email.trim(), profile?.type ?: 1))
+                profile?.let {
+                    val currentToken = prefs.authToken.first() ?: ""
+                    prefs.saveAuthData(currentToken, UserInfo(it.id, name.trim(), email.trim(), it.type))
+                }
                 currentPass = ""; newPass = ""; confirmPass = ""
                 snackbar.showSnackbar("Profile updated successfully")
             } catch (e: Exception) {
