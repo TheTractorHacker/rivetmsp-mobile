@@ -109,8 +109,8 @@ fun LoadMoreRow(loading: Boolean, onClick: () -> Unit) {
 fun SectionLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(vertical = 4.dp)
     )
 }

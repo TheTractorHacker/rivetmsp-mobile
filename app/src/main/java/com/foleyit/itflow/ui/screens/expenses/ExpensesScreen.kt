@@ -37,6 +37,9 @@ fun ExpensesScreen(navController: NavController) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { navController.navigate(Screen.AddExpense.route) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = androidx.compose.foundation.shape.CircleShape,
                 icon = { Icon(Icons.Outlined.Add, null) },
                 text = { Text("Add Expense") },
                 // The extended FAB's label isn't exposed to accessibility services on its own

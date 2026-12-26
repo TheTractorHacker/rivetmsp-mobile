@@ -74,6 +74,8 @@ fun AssetsScreen(navController: NavController) {
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { navController.navigate(Screen.ScanBarcode.route) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.pressScale(0.90f),
             ) {
                 Icon(Icons.Outlined.DocumentScanner, "Scan Barcode")

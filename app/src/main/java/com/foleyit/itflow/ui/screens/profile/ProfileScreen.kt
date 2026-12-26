@@ -47,8 +47,8 @@ private fun SettingsRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
-    iconBg: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer,
-    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    iconBg: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primaryContainer,
+    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimaryContainer,
     titleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {
@@ -56,13 +56,13 @@ private fun SettingsRow(
     }
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        color = androidx.compose.ui.graphics.Color.Transparent,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick ?: {}
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(shape = MaterialTheme.shapes.small, color = iconBg, modifier = Modifier.size(36.dp)) {
@@ -403,8 +403,9 @@ fun ProfileScreen(
                         )
                         Button(
                             onClick = ::save,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !saving
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                            enabled = !saving,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader)
                         ) {
                             if (saving) {
                                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,

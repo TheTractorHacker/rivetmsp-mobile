@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -101,7 +103,8 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { navController.navigate(Screen.CreateTicket.go()) },
-                modifier = Modifier.pressScale(0.90f),
+                // The extended button's label is not exposed to accessibility services on its own.
+                modifier = Modifier.pressScale(0.90f).semantics { contentDescription = "New Ticket" },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = CircleShape,

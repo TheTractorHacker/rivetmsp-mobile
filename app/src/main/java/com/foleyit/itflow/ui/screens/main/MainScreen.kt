@@ -236,6 +236,8 @@ fun MainScreen(
         bottomBar = {
             Column {
                 WorkClockBar(
+                    // With no bottom bar under it the timer has to stay above the system gesture area itself.
+                    modifier = if (currentRoute in BOTTOM_NAV_ROUTES) Modifier else Modifier.navigationBarsPadding(),
                     hideOnTicketId = if (currentRoute == Screen.TicketDetail.route)
                         currentDest?.arguments?.getString("id")?.toIntOrNull() else null,
                     onOpenTicket = { id ->

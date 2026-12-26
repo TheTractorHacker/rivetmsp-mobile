@@ -297,10 +297,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
             }
         },
         bottomBar = {
-            Surface(
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp
-            ) {
+            Surface(color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding()) {
                     // Shown beside the button (not at the end of the scrolling form) so a
                     // validation or network error is visible without scrolling.
@@ -379,7 +376,8 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                             onClick = { showClientPicker = true },
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(
                                 Modifier.padding(16.dp),
@@ -413,7 +411,8 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                                 onClick = { showContactPicker = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Outlined.Person, null, tint = MaterialTheme.colorScheme.outline)
@@ -441,7 +440,8 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                                 onClick = { if (selectedClientId != null) showAssetPicker = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Outlined.Devices, null, tint = MaterialTheme.colorScheme.outline)
@@ -468,7 +468,8 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                                 onClick = { showCategoryPicker = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Row(
                                     Modifier.padding(16.dp),

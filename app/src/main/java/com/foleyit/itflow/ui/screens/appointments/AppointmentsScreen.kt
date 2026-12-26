@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.appointments
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.shape.CircleShape
 import com.foleyit.itflow.ui.screens.dashboard.timeOfDay
 import com.foleyit.itflow.ui.components.SecondaryButton
 import com.foleyit.itflow.ui.components.PrimaryButton
@@ -92,12 +95,16 @@ fun AppointmentsScreen(navController: NavController) {
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 onClick = { showAdd = true },
-                modifier = Modifier.pressScale(0.90f),
-            ) {
-                Icon(Icons.Outlined.Add, "Add Appointment")
-            }
+                // Named explicitly: the extended button's label is not exposed on its own.
+                modifier = Modifier.pressScale(0.90f).semantics { contentDescription = "Add Appointment" },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = CircleShape,
+                icon = { Icon(Icons.Outlined.Add, null) },
+                text = { Text("Add Appointment") },
+            )
         }
     ) { scaffoldPadding ->
     Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
