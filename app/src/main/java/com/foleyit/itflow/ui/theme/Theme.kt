@@ -101,8 +101,8 @@ private val FoleyitLight = lightColorScheme(
     tertiaryContainer = Color(0xFFDFD4F8), onTertiaryContainer = Color(0xFF170F23),
     error = Color(ERR_LIGHT), onError = Color(ON_ERR_LIGHT),
     errorContainer = Color(ERR_CONTAINER_LIGHT), onErrorContainer = Color(ON_ERR_CONTAINER_LIGHT),
-    background = Color(0xFFF8FAFD), onBackground = Color(0xFF13161B),
-    surface = Color(0xFFF8FAFD), onSurface = Color(0xFF13161B),
+    background = Color(0xFFEEF2F8), onBackground = Color(0xFF13161B),
+    surface = Color(0xFFEEF2F8), onSurface = Color(0xFF13161B),
     surfaceVariant = Color(0xFFD8DFE8), onSurfaceVariant = Color(0xFF3D434A),
     outline = Color(0xFF5E646C), outlineVariant = Color(0xFFB7BEC7),
     inverseSurface = Color(0xFF26292E), inverseOnSurface = Color(0xFFEFF2F5), inversePrimary = Color(0xFF65D2D2),
@@ -112,7 +112,7 @@ private val FoleyitLight = lightColorScheme(
 )
 
 private val FoleyitDark = darkColorScheme(
-    primary = Color(0xFF00D9FF), onPrimary = Color(0xFF020E0E),
+    primary = Color(0xFF57A8FF), onPrimary = Color(0xFF06223F),
     primaryContainer = Color(0xFF00393A), onPrimaryContainer = Color(0xFFB0EBEA),
     secondary = Color(0xFF00FF88), onSecondary = Color(0xFF020F06),
     secondaryContainer = Color(0xFF00391B), onSecondaryContainer = Color(0xFFC0EACD),
@@ -120,14 +120,14 @@ private val FoleyitDark = darkColorScheme(
     tertiaryContainer = Color(0xFF3A2659), onTertiaryContainer = Color(0xFFE0D2FD),
     error = Color(ERR_DARK), onError = Color(ON_ERR_DARK),
     errorContainer = Color(ERR_CONTAINER_DARK), onErrorContainer = Color(ON_ERR_CONTAINER_DARK),
-    background = Color(0xFF030305), onBackground = Color(0xFFE2E5E8),
-    surface = Color(0xFF030305), onSurface = Color(0xFFE2E5E8),
+    background = Color(0xFF0A0F17), onBackground = Color(0xFFE2E5E8),
+    surface = Color(0xFF0A0F17), onSurface = Color(0xFFE2E5E8),
     surfaceVariant = Color(0xFF242930), onSurfaceVariant = Color(0xFFB1B8C1),
     outline = Color(0xFF78818C), outlineVariant = Color(0xFF242930),
     inverseSurface = Color(0xFFE2E5E8), inverseOnSurface = Color(0xFF181B1F), inversePrimary = Color(0xFF0066CC),
     surfaceDim = Color(0xFF000001), surfaceBright = Color(0xFF1C1F24),
     surfaceContainerLowest = Color(0xFF010101), surfaceContainerLow = Color(0xFF06070A),
-    surfaceContainer = Color(0xFF0B0D11), surfaceContainerHigh = Color(0xFF13161B), surfaceContainerHighest = Color(0xFF1B2025),
+    surfaceContainer = Color(0xFF151D2A), surfaceContainerHigh = Color(0xFF1B2433), surfaceContainerHighest = Color(0xFF222C3D),
 )
 
 private val SunsetLight = lightColorScheme(
@@ -278,7 +278,10 @@ fun ITFlowTheme(
     val colorScheme = colorSchemeFor(ColorSeed.fromId(colorSeed), darkTheme)
     val statusColors = statusColorsFor(colorScheme, darkTheme)
 
-    CompositionLocalProvider(LocalStatusColors provides statusColors) {
+    CompositionLocalProvider(
+        LocalStatusColors provides statusColors,
+        LocalBrandColors provides brandColorsFor(ColorSeed.fromId(colorSeed), darkTheme),
+    ) {
         MaterialTheme(colorScheme = colorScheme, shapes = ITFlowShapes, content = content)
     }
 }
