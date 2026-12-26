@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.clients
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.HeaderChips
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateDpAsState
@@ -47,13 +50,19 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { clientState?.getOrNull()?.let { Text(nameOrFallback(it.name, "Unnamed client")) } ?: Text("Client") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
+            val client = clientState?.getOrNull()
+            RivetHeader(
+                client?.let { nameOrFallback(it.name, "Unnamed client") } ?: "Client",
+                onBack = { navController.popBackStack() },
+                content = if (client == null) null else ({
+                    val place = listOfNotNull(client.city, client.state).filter { it.isNotBlank() }.joinToString(", ")
+                    Text(
+                        listOf(place, "${client.openTickets} open").filter { it.isNotBlank() }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.brand.headerMuted,
+                    )
+                    HeaderChips(tabs, selectedTab) { selectedTab = it }
+                }),
             )
         }
     ) { padding ->
@@ -63,38 +72,13 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
             else -> {
                 val client = clientState!!.getOrThrow()
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    // Client header
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = MaterialTheme.shapes.extraLarge,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(56.dp)) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(initialOf(client.name),
-                                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(nameOrFallback(client.name, "Unnamed client"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                client.city?.let { Text("$it${if (!client.state.isNullOrBlank()) ", ${client.state}" else ""}",
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            }
-                            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
-                                Text("${client.openTickets} open", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            }
-                        }
-                    }
                     // Quick actions
                     if (client.phone != null || client.website != null) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             client.phone?.let {
                                 OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) },
-                                    modifier = Modifier.weight(1f)) {
+                                    modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)) {
                                     Icon(Icons.Outlined.Phone, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Call")
                                 }
                             }
@@ -104,16 +88,6 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
                                     Icon(Icons.Outlined.Language, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Website")
                                 }
                             }
-                        }
-                    }
-                    // Tab row
-                    ScrollableTabRow(
-                        selectedTabIndex = selectedTab,
-                        edgePadding = 16.dp,
-                        indicator = { tabPositions -> GradientTabIndicator(tabPositions, selectedTab) }
-                    ) {
-                        tabs.forEachIndexed { i, title ->
-                            Tab(selected = selectedTab == i, onClick = { selectedTab = i }, text = { Text(title) })
                         }
                     }
                     // Tab content
@@ -131,29 +105,6 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
             }
         }
     }
-}
-
-/** Short rounded gradient bar under the selected tab, replacing the default full-width indicator. */
-@Composable
-private fun GradientTabIndicator(tabPositions: List<TabPosition>, selectedTabIndex: Int) {
-    if (selectedTabIndex !in tabPositions.indices) return
-    val indicatorWidth = 24.dp
-    val targetOffset = tabPositions[selectedTabIndex].left + (tabPositions[selectedTabIndex].width - indicatorWidth) / 2
-    val indicatorOffset by animateDpAsState(targetValue = targetOffset, label = "tabIndicatorOffset")
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .wrapContentSize(Alignment.BottomStart)
-            .offset(x = indicatorOffset)
-            .width(indicatorWidth)
-            .height(3.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary)
-                )
-            )
-    )
 }
 
 @Composable

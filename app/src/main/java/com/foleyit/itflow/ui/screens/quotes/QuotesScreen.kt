@@ -32,7 +32,7 @@ fun QuotesScreen(navController: NavController) {
         ApiClient.service().getQuotes(page = page)
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Quotes") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } }) }) { padding ->
+    Scaffold(topBar = { RivetHeader(title = "Quotes", onBack = { navController.popBackStack() }) }) { padding ->
         val ls = list.state
         when {
             ls.isRefreshing -> LoadingScreen()

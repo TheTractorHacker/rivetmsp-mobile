@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -30,12 +31,7 @@ fun TicketVolumeReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Ticket Volume") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-                }
-            )
+            RivetHeader(title = "Ticket Volume", onBack = { navController.popBackStack() })
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

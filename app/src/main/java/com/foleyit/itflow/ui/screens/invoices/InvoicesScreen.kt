@@ -32,7 +32,7 @@ fun InvoicesScreen(navController: NavController) {
         ApiClient.service().getInvoices(page = page)
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Invoices") }, navigationIcon = { IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } }) }) { padding ->
+    Scaffold(topBar = { RivetHeader(title = "Invoices", onBack = { navController.popBackStack() }) }) { padding ->
         val ls = list.state
         when {
             ls.isRefreshing -> LoadingScreen()

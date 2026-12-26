@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,12 +36,7 @@ fun FinancialSummaryScreen(
     val currency = NumberFormat.getCurrencyInstance(Locale.US)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-                }
-            )
+            RivetHeader(title = title, onBack = { navController.popBackStack() })
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

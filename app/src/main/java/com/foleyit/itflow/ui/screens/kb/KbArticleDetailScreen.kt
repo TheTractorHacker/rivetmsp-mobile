@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.kb
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -41,14 +42,7 @@ fun KbArticleDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Article") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = "Article", onBack = { navController.popBackStack() })
         }
     ) { padding ->
         when (val result = state) {

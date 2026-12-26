@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.appointments
 
+import androidx.compose.foundation.horizontalScroll
+import com.foleyit.itflow.ui.components.HeaderChip
+import com.foleyit.itflow.ui.components.RootHeader
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Intent
@@ -79,6 +82,7 @@ fun AppointmentsScreen(navController: NavController) {
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAdd = true },
@@ -89,17 +93,13 @@ fun AppointmentsScreen(navController: NavController) {
         }
     ) { scaffoldPadding ->
     Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
-        // When filters
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf("past" to "Past", "today" to "Today", "future" to "Upcoming").forEach { (key, label) ->
-                FilterChip(selected = when_ == key, onClick = { when_ = key }, label = { Text(label) })
+        RootHeader("Appointments") {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("past" to "Past", "today" to "Today", "future" to "Upcoming").forEach { (key, label) ->
+                    HeaderChip(label, when_ == key) { when_ = key }
+                }
+                HeaderChip("Mine", mineOnly) { mineOnly = !mineOnly }
             }
-            Spacer(Modifier.weight(1f))
-            FilterChip(selected = mineOnly, onClick = { mineOnly = !mineOnly }, label = { Text("Mine") })
         }
 
         when {

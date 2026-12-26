@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.graphics.Bitmap
 import android.util.Base64
 import androidx.compose.foundation.Canvas
@@ -113,14 +114,7 @@ fun OuttakeSignScreen(outtakeId: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Outtake Form") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = "Outtake Form", onBack = { navController.popBackStack() })
         },
         bottomBar = {
             val ot = outtake?.getOrNull()

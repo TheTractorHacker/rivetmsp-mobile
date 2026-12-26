@@ -31,13 +31,11 @@ import com.foleyit.itflow.data.local.WorkClock
 import com.foleyit.itflow.ui.components.AppDrawerContent
 import com.foleyit.itflow.ui.components.BrandMark
 import com.foleyit.itflow.ui.components.RivetBottomBar
-import com.foleyit.itflow.ui.components.OfflineBanner
 import com.foleyit.itflow.ui.components.UnreadDot
 import com.foleyit.itflow.ui.components.WorkClockBar
 import com.foleyit.itflow.ui.navigation.*
 import com.foleyit.itflow.ui.theme.Motion
 import com.foleyit.itflow.ui.theme.ThemeMode
-import com.foleyit.itflow.ui.util.rememberIsOnline
 import com.foleyit.itflow.ui.screens.appointments.AppointmentsScreen
 import com.foleyit.itflow.ui.screens.worksheets.FillWorksheetScreen
 import com.foleyit.itflow.ui.screens.worksheets.OuttakeSignScreen
@@ -64,18 +62,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Routes that show the main ITFlow MSP AppBar. Screens that draw their own TopAppBar (with a
-// Back button) — Credentials, Quotes, Invoices, Expenses, Notifications — must not be listed
-// here, or they stack a second bar beneath the brand bar.
+// Top-level destinations: the drawer can be swiped open on these.
 private val ROOT_ROUTES = setOf(
     Screen.Dashboard.route, Screen.Tickets.route, Screen.Clients.route,
     Screen.Assets.route, Screen.Projects.route, Screen.Contracts.route, Screen.Appointments.route,
     Screen.Alerts.route
 )
-
-// Screens that draw their own header, with their title and filters in it.
-private val OWN_HEADER_ROUTES = setOf(Screen.Dashboard.route, Screen.Tickets.route, Screen.TicketList.route,
-    Screen.TicketDetail.route)
 
 // The 5 true root screens — only these show the floating bottom nav (the rest of ROOT_ROUTES
 // gets the brand top bar but is reached via the drawer, not a persistent tab).
@@ -218,8 +210,6 @@ fun MainScreen(
         hasUnread = hasUnreadNotifications,
         userName = userName,
     )
-    // Screens under a header draw behind the status bar themselves.
-    val underHeader = currentRoute in ROOT_ROUTES || currentRoute in OWN_HEADER_ROUTES
 
     androidx.compose.runtime.CompositionLocalProvider(com.foleyit.itflow.ui.components.LocalRootChrome provides chrome) {
     ModalNavigationDrawer(
@@ -241,12 +231,8 @@ fun MainScreen(
     ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        contentWindowInsets = if (underHeader) {
-            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-        } else ScaffoldDefaults.contentWindowInsets,
-        topBar = {
-            if (currentRoute in ROOT_ROUTES && currentRoute !in OWN_HEADER_ROUTES) com.foleyit.itflow.ui.components.RootHeader()
-        },
+        // Every screen starts with a header that draws behind the status bar itself.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         bottomBar = {
             Column {
                 WorkClockBar(
@@ -269,14 +255,9 @@ fun MainScreen(
             }
         }
     ) { padding ->
-        val isOnline by rememberIsOnline()
         // consumeWindowInsets: inner screens' own Scaffold/TopAppBar would otherwise add the
         // status-bar inset a second time on top of this Scaffold's padding (a ~136px gap).
         Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
-        // Headers carry their own offline notice.
-        if (!isOnline && !underHeader) {
-            Box(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp)) { OfflineBanner() }
-        }
         NavHost(
             navController,
             startDestination = Screen.Dashboard.route,

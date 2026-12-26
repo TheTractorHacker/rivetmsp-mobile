@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.assets
 
+import com.foleyit.itflow.ui.components.HeaderChips
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RootHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -65,6 +68,7 @@ fun AssetsScreen(navController: NavController) {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { navController.navigate(Screen.ScanBarcode.route) },
@@ -75,44 +79,14 @@ fun AssetsScreen(navController: NavController) {
         }
     ) { scaffoldPadding ->
         Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it; list.onSearchChanged(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                placeholder = { Text("Search", style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
-                trailingIcon = {
-                    if (search.isNotEmpty()) {
-                        IconButton(onClick = { search = ""; list.onSearchChanged("") }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Outlined.Clear, "Clear search", Modifier.size(16.dp))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                textStyle = MaterialTheme.typography.bodyMedium
-            )
-            if (availableCategories.isNotEmpty()) {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        FilterChip(
-                            selected = selectedCategory == null,
-                            onClick = { selectedCategory = null },
-                            label = { Text("All") }
-                        )
-                    }
-                    items(availableCategories) { c ->
-                        FilterChip(
-                            selected = selectedCategory == c,
-                            onClick = { selectedCategory = if (selectedCategory == c) null else c },
-                            label = { Text(c) }
-                        )
+            RootHeader("Assets") {
+                HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search")
+                if (availableCategories.isNotEmpty()) {
+                    val options = listOf("All") + availableCategories
+                    HeaderChips(options, selectedCategory?.let { options.indexOf(it) } ?: 0) { i ->
+                        selectedCategory = options.getOrNull(i)?.takeIf { i > 0 && it != selectedCategory }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
             }
             val ls = list.state
             val displayedItems = remember(ls.items, selectedCategory) {

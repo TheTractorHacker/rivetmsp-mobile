@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.projects
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -86,16 +87,7 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(project?.let { "${it.prefix ?: ""}${it.number}" } ?: "Project")
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = project?.let { "${it.prefix ?: ""}${it.number}" } ?: "Project", onBack = { navController.popBackStack() })
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->

@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.search
 
+import androidx.compose.foundation.layout.Box
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,36 +65,19 @@ fun SearchScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it; search(it) },
-                        modifier = Modifier.fillMaxWidth().height(56.dp).focusRequester(focus),
-                        placeholder = { Text("Search…", style = MaterialTheme.typography.bodyMedium) },
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = ""; result = null; error = null },
-                                    modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Outlined.Clear, "Clear search", Modifier.size(16.dp))
-                                }
-                            }
-                        }
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader("Search", onBack = { navController.popBackStack() }) {
+                HeaderSearchField(
+                    query,
+                    { query = it; search(it); if (it.isEmpty()) { result = null; error = null } },
+                    "Search…",
+                    Modifier.focusRequester(focus),
+                )
+            }
         }
     ) { padding ->
         val r = result
         val hasResults = r != null && (r.tickets.isNotEmpty() || r.clients.isNotEmpty() || r.assets.isNotEmpty())
+        Box(Modifier.fillMaxSize().padding(padding)) {
         when {
             loading -> LoadingScreen()
             error != null -> ErrorScreen(error ?: "Something went wrong")
@@ -100,7 +86,7 @@ fun SearchScreen(navController: NavController) {
             else -> {
                 val rr = r!!
                 LazyColumn(
-                    Modifier.fillMaxSize().padding(padding),
+                    Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -124,6 +110,7 @@ fun SearchScreen(navController: NavController) {
                     }
                 }
             }
+        }
         }
     }
 }

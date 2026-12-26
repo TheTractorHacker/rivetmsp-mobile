@@ -29,18 +29,9 @@ fun ClientsScreen(navController: NavController) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = search,
-            onValueChange = { search = it; list.onSearchChanged(it) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            placeholder = { Text("Search clients…") },
-            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            trailingIcon = {
-                if (search.isNotEmpty()) IconButton(onClick = { search = ""; list.onSearchChanged("") }) { Icon(Icons.Outlined.Clear, "Clear search") }
-            },
-            singleLine = true,
-            shape = MaterialTheme.shapes.extraLarge,
-        )
+        RootHeader("Clients") {
+            HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search clients…")
+        }
         val ls = list.state
         when {
             ls.isRefreshing -> LoadingScreen()
@@ -50,24 +41,12 @@ fun ClientsScreen(navController: NavController) {
                 PullToRefreshList(list) {
 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ls.items, key = { it.id }) { c ->
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = { navController.navigate(Screen.ClientDetail.go(c.id)) }) {
-                            ListItem(
-                                headlineContent = { Text(nameOrFallback(c.name, "Unnamed client"), fontWeight = FontWeight.Medium) },
-                                supportingContent = if (c.city != null) {{ Text("${c.city}, ${c.state ?: ""}") }} else null,
-                                leadingContent = {
-                                    Surface(shape = MaterialTheme.shapes.extraLarge,
-                                        color = MaterialTheme.colorScheme.primaryContainer,
-                                        modifier = Modifier.size(40.dp)) {
-                                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                            Text(initialOf(c.name),
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                        }
-                                    }
-                                },
-                                trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-                            )
-                        }
+                        RivetListCard(
+                            title = nameOrFallback(c.name, "Unnamed client"),
+                            lines = listOfNotNull(c.city?.let { "$it, ${c.state ?: ""}" }),
+                            badge = { Text(initialOf(c.name)) },
+                            onClick = { navController.navigate(Screen.ClientDetail.go(c.id)) },
+                        )
                     }
                     if (ls.hasMore) {
                         item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }

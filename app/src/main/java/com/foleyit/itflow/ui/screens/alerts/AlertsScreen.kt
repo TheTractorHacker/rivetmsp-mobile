@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.alerts
 
+import com.foleyit.itflow.ui.components.HeaderChips
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,41 +52,9 @@ fun AlertsScreen(navController: NavController) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        // Segmented pill control for New/Acked/Resolved/All — matches the Tickets screen's
-        // segmented status control rather than a stock ScrollableTabRow.
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            Row(modifier = Modifier.padding(4.dp)) {
-                STATUS_TABS.forEach { (key, label) ->
-                    val selected = status == key
-                    Surface(
-                        selected = selected,
-                        onClick = { status = key },
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
+        RivetHeader("Alerts", onBack = { navController.popBackStack() }) {
+            val tabs = STATUS_TABS.toList()
+            HeaderChips(tabs.map { it.second }, tabs.indexOfFirst { it.first == status }) { status = tabs[it].first }
         }
 
         when {

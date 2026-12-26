@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,12 +41,7 @@ fun CsatReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Customer Satisfaction") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-                }
-            )
+            RivetHeader(title = "Customer Satisfaction", onBack = { navController.popBackStack() })
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.contracts
 
+import com.foleyit.itflow.ui.components.HeaderChips
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,42 +40,12 @@ fun ContractsScreen(navController: NavController) {
         ApiClient.service().getContracts(search = q, page = page, expiring = if (expiringOnly) 1 else 0)
     }
 
-    Scaffold { scaffoldPadding ->
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { scaffoldPadding ->
         Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it; list.onSearchChanged(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(48.dp),
-                placeholder = { Text("Search contracts…", style = MaterialTheme.typography.bodyMedium) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
-                trailingIcon = {
-                    if (search.isNotEmpty()) {
-                        IconButton(onClick = { search = ""; list.onSearchChanged("") }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Outlined.Clear, "Clear search", Modifier.size(16.dp))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                textStyle = MaterialTheme.typography.bodyMedium
-            )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item {
-                    FilterChip(selected = !expiringOnly, onClick = { expiringOnly = false }, label = { Text("All") })
-                }
-                item {
-                    FilterChip(
-                        selected = expiringOnly, onClick = { expiringOnly = true },
-                        label = { Text("Expiring / Expired") },
-                        leadingIcon = if (expiringOnly) { { Icon(Icons.Outlined.EventBusy, null, Modifier.size(16.dp)) } } else null
-                    )
-                }
+            RivetHeader("Contracts", onBack = { navController.popBackStack() }) {
+                HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search contracts…")
+                HeaderChips(listOf("All", "Expiring / Expired"), if (expiringOnly) 1 else 0) { expiringOnly = it == 1 }
             }
-            Spacer(Modifier.height(4.dp))
-
             val ls = list.state
             when {
                 ls.isRefreshing -> LoadingScreen()

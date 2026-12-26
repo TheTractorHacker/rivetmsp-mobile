@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.credentials
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
 import androidx.biometric.BiometricPrompt
@@ -180,14 +181,7 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
     if (!authenticated) {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { Text("Credential") },
-                    navigationIcon = {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                        }
-                    }
-                )
+                RivetHeader(title = "Credential", onBack = { navController.popBackStack() })
             }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -217,14 +211,7 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state?.getOrNull()?.name ?: "Credential") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = state?.getOrNull()?.name ?: "Credential", onBack = { navController.popBackStack() })
         },
         snackbarHost = { SnackbarHost(snackbarHost) }
     ) { padding ->

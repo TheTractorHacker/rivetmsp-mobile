@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,12 +36,7 @@ fun ExpiringReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Expiring Soon") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-                }
-            )
+            RivetHeader(title = "Expiring Soon", onBack = { navController.popBackStack() })
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

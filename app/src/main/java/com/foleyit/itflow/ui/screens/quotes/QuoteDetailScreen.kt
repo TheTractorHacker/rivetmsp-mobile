@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -38,14 +39,7 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state?.getOrNull()?.let(::quoteHeading) ?: "Quote") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = state?.getOrNull()?.let(::quoteHeading) ?: "Quote", onBack = { navController.popBackStack() })
         }
     ) { padding ->
     when {

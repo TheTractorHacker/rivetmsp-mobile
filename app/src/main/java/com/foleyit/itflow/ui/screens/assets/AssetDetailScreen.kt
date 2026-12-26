@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.assets
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -43,14 +44,7 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(state?.getOrNull()?.name ?: "Asset") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = state?.getOrNull()?.name ?: "Asset", onBack = { navController.popBackStack() })
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->

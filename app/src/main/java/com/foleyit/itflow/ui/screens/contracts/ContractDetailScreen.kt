@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.contracts
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -48,14 +49,7 @@ fun ContractDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(contract?.name ?: "Contract") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = contract?.name ?: "Contract", onBack = { navController.popBackStack() })
         }
     ) { padding ->
         when {

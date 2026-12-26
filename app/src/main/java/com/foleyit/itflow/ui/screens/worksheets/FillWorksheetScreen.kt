@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -65,14 +66,7 @@ fun FillWorksheetScreen(worksheetId: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(worksheet?.templateName ?: "Fill Worksheet") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = worksheet?.templateName ?: "Fill Worksheet", onBack = { navController.popBackStack() })
         },
         bottomBar = {
             Surface(

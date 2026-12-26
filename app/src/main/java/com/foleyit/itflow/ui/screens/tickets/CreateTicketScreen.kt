@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -278,14 +280,13 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader("Create Ticket", onBack = { navController.popBackStack() }) {
+                Text(
+                    "Capture the details so your team can jump on it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.brand.headerMuted,
+                )
+            }
         },
         bottomBar = {
             Surface(
@@ -304,6 +305,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                         onClick = ::submit,
                         enabled = !saving,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader),
                         shape = MaterialTheme.shapes.extraLarge
                     ) {
                         if (saving) {
@@ -329,40 +331,6 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Intro row
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val gradient = Brush.linearGradient(
-                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary),
-                    start = Offset.Zero,
-                    end = Offset.Infinite
-                )
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(gradient, MaterialTheme.shapes.small),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Outlined.ConfirmationNumber, null,
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "Log a new ticket",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        "Capture the details so your team can jump on it",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
             // Details card
             Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.scan
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -175,14 +176,7 @@ fun ScanBarcodeScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Scan Barcode") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                },
-                actions = {
+            RivetHeader(title = "Scan Barcode", onBack = { navController.popBackStack() }, actions = {
                     if (hasCameraPermission) {
                         IconButton(onClick = {
                             val cam = camera ?: return@IconButton
@@ -197,8 +191,7 @@ fun ScanBarcodeScreen(navController: NavController) {
                             )
                         }
                     }
-                }
-            )
+                })
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {

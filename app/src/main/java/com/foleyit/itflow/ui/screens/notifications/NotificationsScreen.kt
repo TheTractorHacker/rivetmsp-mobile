@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.notifications
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,14 +29,11 @@ fun NotificationsScreen() {
     LaunchedEffect(Unit) { load() }
 
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("Notifications") },
-            actions = {
+        RivetHeader(title = "Notifications", actions = {
                 state?.getOrNull()?.data?.takeIf { it.isNotEmpty() }?.let {
                     TextButton(onClick = { scope.launch { runCatching { ApiClient.service().markAllRead() }; load() } }) { Text("Mark all read") }
                 }
-            }
-        )
+            })
     }) { padding ->
         when {
             state == null -> LoadingScreen()

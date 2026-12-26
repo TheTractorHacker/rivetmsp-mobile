@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.kb
 
+import com.foleyit.itflow.ui.components.RivetListCard
+import com.foleyit.itflow.ui.components.HeaderChips
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,67 +50,20 @@ fun KnowledgeBaseScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Knowledge Base") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
+RivetHeader("Knowledge Base", onBack = { navController.popBackStack() }) {
+                HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search articles…")
+                if (categories.isNotEmpty()) {
+                    val names = listOf("All") + categories.map { it.name }
+                    val selected = categories.indexOfFirst { it.id == selectedCategory } + 1
+                    HeaderChips(names, selected) { i ->
+                        val id = categories.getOrNull(i - 1)?.id
+                        selectedCategory = if (id == selectedCategory) null else id
                     }
                 }
-            )
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it; list.onSearchChanged(it) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search articles…", style = MaterialTheme.typography.bodyMedium) },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
-                    trailingIcon = {
-                        if (search.isNotEmpty()) {
-                            IconButton(onClick = { search = ""; list.onSearchChanged("") }, modifier = Modifier.size(36.dp)) {
-                                Icon(Icons.Outlined.Clear, "Clear search", Modifier.size(16.dp))
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { list.refresh() }),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        imeAction = androidx.compose.ui.text.input.ImeAction.Search
-                    )
-                )
-            }
-
-            if (categories.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = selectedCategory == null,
-                        onClick = { selectedCategory = null },
-                        label = { Text("All") }
-                    )
-                    categories.forEach { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat.id,
-                            onClick = { selectedCategory = if (selectedCategory == cat.id) null else cat.id },
-                            label = { Text(cat.name) }
-                        )
-                    }
-                }
-            }
-
             val ls = list.state
             when {
                 ls.isRefreshing -> LoadingScreen()
@@ -137,26 +94,13 @@ fun KnowledgeBaseScreen(navController: NavController) {
 
 @Composable
 private fun KbArticleCard(article: KbArticleSummary, onClick: () -> Unit) {
-    Surface(
+    RivetListCard(
+        title = article.title,
+        lines = listOf(
+            listOfNotNull(article.categoryName, article.clientName, fmtDate(article.updatedAt))
+                .filter { it.isNotBlank() }.joinToString(" · ")
+        ),
+        badge = { Icon(Icons.AutoMirrored.Outlined.Article, null) },
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(article.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                // One wrapping line: separate pieces side by side get squeezed at large text sizes.
-                Text(
-                    listOfNotNull(article.categoryName, article.clientName, fmtDate(article.updatedAt))
-                        .filter { it.isNotBlank() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
-        }
-    }
+    )
 }

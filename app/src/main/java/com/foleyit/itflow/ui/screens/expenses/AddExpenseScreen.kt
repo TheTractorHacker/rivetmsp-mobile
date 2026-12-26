@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.expenses
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,7 +82,7 @@ fun AddExpenseScreen(onDone: () -> Unit) {
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Add Expense") }, navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.Outlined.Close, "Close") } }) }) { padding ->
+    Scaffold(topBar = { RivetHeader(title = "Add Expense", onBack = onDone) }) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {

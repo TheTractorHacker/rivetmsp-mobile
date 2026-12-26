@@ -69,7 +69,7 @@ private val TealLight = lightColorScheme(
     // purple-tinted neutral gray for Card/Sheet/Menu containers next to a teal surface.
     surfaceDim = Color(0xFFD3E9E9), surfaceBright = Color(0xFFF8FCFC),
     surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFEFF5F5),
-    surfaceContainer = Color(0xFFE9F0F0), surfaceContainerHigh = Color(0xFFE3EAEA), surfaceContainerHighest = Color(0xFFDEE4E4),
+    surfaceContainer = Color(0xFFE9F0F0), surfaceContainerHigh = Color(0xFFE3EAEA), surfaceContainerHighest = Color(0xFFFFFFFF),
 )
 
 private val TealDark = darkColorScheme(
@@ -108,7 +108,7 @@ private val FoleyitLight = lightColorScheme(
     inverseSurface = Color(0xFF26292E), inverseOnSurface = Color(0xFFEFF2F5), inversePrimary = Color(0xFF65D2D2),
     surfaceDim = Color(0xFFDBE6F5), surfaceBright = Color(0xFFFBFCFF),
     surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF2F5F9),
-    surfaceContainer = Color(0xFFEBEFF4), surfaceContainerHigh = Color(0xFFE3E8EF), surfaceContainerHighest = Color(0xFFDCE2E9),
+    surfaceContainer = Color(0xFFEBEFF4), surfaceContainerHigh = Color(0xFFE3E8EF), surfaceContainerHighest = Color(0xFFFFFFFF),
 )
 
 private val FoleyitDark = darkColorScheme(
@@ -127,7 +127,7 @@ private val FoleyitDark = darkColorScheme(
     inverseSurface = Color(0xFFE2E5E8), inverseOnSurface = Color(0xFF181B1F), inversePrimary = Color(0xFF0066CC),
     surfaceDim = Color(0xFF000001), surfaceBright = Color(0xFF1C1F24),
     surfaceContainerLowest = Color(0xFF010101), surfaceContainerLow = Color(0xFF06070A),
-    surfaceContainer = Color(0xFF151D2A), surfaceContainerHigh = Color(0xFF1B2433), surfaceContainerHighest = Color(0xFF222C3D),
+    surfaceContainer = Color(0xFF151D2A), surfaceContainerHigh = Color(0xFF1B2433), surfaceContainerHighest = Color(0xFF151D2A),
 )
 
 private val SunsetLight = lightColorScheme(
@@ -146,7 +146,7 @@ private val SunsetLight = lightColorScheme(
     inverseSurface = Color(0xFF2D2824), inverseOnSurface = Color(0xFFF5F1EE), inversePrimary = Color(0xFFF0AD7F),
     surfaceDim = Color(0xFFF2E1D6), surfaceBright = Color(0xFFFFFBF9),
     surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFAF4F0),
-    surfaceContainer = Color(0xFFF4EDE8), surfaceContainerHigh = Color(0xFFEFE6E0), surfaceContainerHighest = Color(0xFFE9DFD9),
+    surfaceContainer = Color(0xFFF4EDE8), surfaceContainerHigh = Color(0xFFEFE6E0), surfaceContainerHighest = Color(0xFFFFFFFF),
 )
 
 private val SunsetDark = darkColorScheme(
@@ -184,7 +184,7 @@ private val ForestLight = lightColorScheme(
     inverseSurface = Color(0xFF232823), inverseOnSurface = Color(0xFFF0F3F0), inversePrimary = Color(0xFF85CC87),
     surfaceDim = Color(0xFFDCE9DC), surfaceBright = Color(0xFFFBFDFB),
     surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF2F6F2),
-    surfaceContainer = Color(0xFFEBF0EB), surfaceContainerHigh = Color(0xFFE3EAE3), surfaceContainerHighest = Color(0xFFDCE4DC),
+    surfaceContainer = Color(0xFFEBF0EB), surfaceContainerHigh = Color(0xFFE3EAE3), surfaceContainerHighest = Color(0xFFFFFFFF),
 )
 
 private val ForestDark = darkColorScheme(
@@ -222,7 +222,7 @@ private val VioletLight = lightColorScheme(
     inverseSurface = Color(0xFF2A282D), inverseOnSurface = Color(0xFFF3F1F5), inversePrimary = Color(0xFFD9ABFB),
     surfaceDim = Color(0xFFEAE1F1), surfaceBright = Color(0xFFFDFBFF),
     surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF7F4F9),
-    surfaceContainer = Color(0xFFF0EDF4), surfaceContainerHigh = Color(0xFFEAE6EE), surfaceContainerHighest = Color(0xFFE4DFE8),
+    surfaceContainer = Color(0xFFF0EDF4), surfaceContainerHigh = Color(0xFFEAE6EE), surfaceContainerHighest = Color(0xFFFFFFFF),
 )
 
 private val VioletDark = darkColorScheme(
@@ -249,10 +249,10 @@ private val VioletDark = darkColorScheme(
 // "full/999" radius (buttons, avatars, nav pills, FAB) has no slot in Shapes — use CircleShape
 // or RoundedCornerShape(percent = 50) directly at the call site, same as full-bleed radii today.
 val ITFlowShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 

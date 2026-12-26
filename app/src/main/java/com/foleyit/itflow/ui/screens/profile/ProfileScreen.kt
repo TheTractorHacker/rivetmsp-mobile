@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.profile
 
+import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -346,14 +347,7 @@ fun ProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Profile") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                }
-            )
+            RivetHeader(title = "Profile", onBack = { navController.popBackStack() })
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
