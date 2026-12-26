@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.auth
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.AuthHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -168,21 +170,13 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
         }
     }
 
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+    AuthHeader(if (requires2fa) "Enter your authenticator code" else "Sign in", serverUrl)
     Column(
-        modifier = Modifier.fillMaxSize().imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .windowInsetsPadding(WindowInsets.systemBars),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(64.dp))
-
-        com.foleyit.itflow.ui.branding.CompanyLogo(Modifier.width(220.dp).height(76.dp))
         Spacer(Modifier.height(24.dp))
-        Text("Sign in", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(serverUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.height(40.dp))
 
         if (!requires2fa) {
             OutlinedTextField(value = username, onValueChange = { username = it },
@@ -200,16 +194,6 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { login() }))
         } else {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Security, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Enter your authenticator code",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
             OutlinedTextField(value = totpCode,
                 onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) totpCode = it },
                 label = { Text("6-digit code") }, leadingIcon = { Icon(Icons.Outlined.Key, null) },
@@ -227,7 +211,8 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(24.dp))
-        Button(onClick = ::login, modifier = Modifier.fillMaxWidth().height(52.dp), enabled = !loading) {
+        Button(onClick = ::login, modifier = Modifier.fillMaxWidth().height(52.dp), enabled = !loading,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader)) {
             if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             else Text(if (requires2fa) "Verify" else "Sign in")
         }
@@ -253,5 +238,6 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
             TextButton(onClick = onChangeServer, modifier = Modifier.fillMaxWidth()) { Text("Change server") }
         }
         Spacer(Modifier.height(32.dp))
+    }
     }
 }

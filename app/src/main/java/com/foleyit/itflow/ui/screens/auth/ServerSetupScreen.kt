@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.auth
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.AuthHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -182,24 +184,13 @@ fun ServerSetupScreen(prefs: AppPreferences, onDone: () -> Unit) {
         )
     }
 
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+    AuthHeader("Connect to RivetMSP", "Enter your RivetMSP server address.")
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .windowInsetsPadding(WindowInsets.systemBars),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(64.dp))
-
-        com.foleyit.itflow.ui.branding.CompanyLogo(Modifier.width(220.dp).height(76.dp))
         Spacer(Modifier.height(24.dp))
-        Text("Connect to RivetMSP", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text("Enter your RivetMSP server address.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(40.dp))
 
         OutlinedTextField(
             value = url, onValueChange = { url = it },
@@ -223,7 +214,8 @@ fun ServerSetupScreen(prefs: AppPreferences, onDone: () -> Unit) {
         Button(
             onClick = { connect() },
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            enabled = !loading
+            enabled = !loading,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader)
         ) {
             if (loading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.onPrimary)
@@ -234,5 +226,6 @@ fun ServerSetupScreen(prefs: AppPreferences, onDone: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline)
         Spacer(Modifier.height(24.dp))
+    }
     }
 }

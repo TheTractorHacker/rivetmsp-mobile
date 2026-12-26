@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.profile
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetBadge
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.provider.Settings
@@ -347,7 +350,20 @@ fun ProfileScreen(
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Profile", onBack = { navController.popBackStack() })
+            RivetHeader(
+                "Profile",
+                onBack = { navController.popBackStack() },
+                content = if (loading) null else ({
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RivetBadge(Tone.Blue) { Text(name.firstOrNull()?.uppercaseChar()?.toString() ?: "?") }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(name.ifBlank { "Your Name" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(email.ifBlank { "your@email.com" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                        }
+                    }
+                }),
+            )
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
@@ -364,48 +380,6 @@ fun ProfileScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
-            // ── Avatar header ────────────────────────────────────────────
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    val avatarGradient = Brush.linearGradient(
-                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary),
-                        start = Offset.Zero,
-                        end = Offset.Infinite
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(88.dp)
-                            .background(avatarGradient, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                            fontSize = 38.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        name.ifBlank { "Your Name" },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        email.ifBlank { "your@email.com" },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                    )
-                }
-            }
-
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
                 // ── Account card ─────────────────────────────────────────────
