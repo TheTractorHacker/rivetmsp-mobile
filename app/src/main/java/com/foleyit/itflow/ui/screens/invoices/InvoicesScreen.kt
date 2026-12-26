@@ -43,18 +43,13 @@ fun InvoicesScreen(navController: NavController) {
 LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ls.items, key = { it.id }) { inv ->
                         val statusColor = MaterialTheme.statusColors.forFinancialStatus(inv.status)
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = { navController.navigate(Screen.InvoiceDetail.go(inv.id)) }) {
-                            ListItem(
-                                headlineContent = { Text("Invoice #${inv.number}", fontWeight = FontWeight.Medium) },
-                                supportingContent = { Text("${inv.client ?: ""} · Due ${inv.dueDate ?: ""}") },
-                                trailingContent = {
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(currency.format(inv.total ?: 0.0), fontWeight = FontWeight.Bold)
-                                        Surface(color = statusColor.copy(alpha = 0.12f), shape = MaterialTheme.shapes.extraSmall) { Text(inv.status ?: "", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = statusColor) }
-                                    }
-                                }
-                            )
-                        }
+                        RivetListCard(
+                            title = "Invoice #${inv.number}",
+                            lines = listOf(inv.client.orEmpty(), "Due ${inv.dueDate ?: ""}"),
+                            badge = { Icon(Icons.AutoMirrored.Outlined.ReceiptLong, null) },
+                            onClick = { navController.navigate(Screen.InvoiceDetail.go(inv.id)) },
+                            trailing = { AmountAndStatus(currency.format(inv.total ?: 0.0), inv.status, statusColor) },
+                        )
                     }
                     if (ls.hasMore) {
                         item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }

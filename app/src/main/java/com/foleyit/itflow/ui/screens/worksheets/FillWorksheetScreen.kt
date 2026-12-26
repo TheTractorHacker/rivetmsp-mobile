@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -69,29 +70,9 @@ fun FillWorksheetScreen(worksheetId: Int, navController: NavController) {
             RivetHeader(title = worksheet?.templateName ?: "Fill Worksheet", onBack = { navController.popBackStack() })
         },
         bottomBar = {
-            Surface(
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp
-            ) {
+            Surface(color = MaterialTheme.colorScheme.background) {
                 Box(Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding()) {
-                    Button(
-                        onClick = { saveResponses() },
-                        enabled = !saving,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = MaterialTheme.shapes.extraLarge
-                    ) {
-                        if (saving) {
-                            CircularProgressIndicator(
-                                Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Save", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                    PrimaryButton(if (saving) "Saving…" else "Save", { saveResponses() }, Modifier.fillMaxWidth(), Icons.Outlined.Check, enabled = !saving)
                 }
             }
         },

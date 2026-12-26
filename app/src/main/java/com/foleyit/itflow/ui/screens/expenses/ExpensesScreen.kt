@@ -54,23 +54,17 @@ fun ExpensesScreen(navController: NavController) {
                 PullToRefreshList(list) {
 LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ls.items, key = { it.id }) { e ->
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            ListItem(
-                                headlineContent = { Text(e.description ?: "", fontWeight = FontWeight.Medium) },
-                                supportingContent = { Text("${e.date ?: ""} · ${e.paymentMethod ?: ""}") },
-                                leadingContent = {
-                                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.size(40.dp)) {
-                                        Box(contentAlignment = Alignment.Center) { Icon(if (e.hasReceipt) Icons.AutoMirrored.Outlined.ReceiptLong else Icons.Outlined.Receipt, null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(22.dp)) }
-                                    }
-                                },
-                                trailingContent = {
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(currency.format(e.amount ?: 0.0), fontWeight = FontWeight.Bold)
-                                        e.client?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
-                                    }
-                                }
-                            )
-                        }
+                        RivetListCard(
+                            title = e.description ?: "",
+                            lines = listOf(
+                                listOfNotNull(e.date, e.paymentMethod).filter { it.isNotBlank() }.joinToString(" · "),
+                                e.client.orEmpty(),
+                            ),
+                            badge = { Icon(if (e.hasReceipt) Icons.AutoMirrored.Outlined.ReceiptLong else Icons.Outlined.Receipt, null) },
+                            trailing = {
+                                Text(currency.format(e.amount ?: 0.0), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            },
+                        )
                     }
                     if (ls.hasMore) {
                         item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }

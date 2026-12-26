@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.expenses
 
+import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -125,7 +126,9 @@ fun AddExpenseScreen(onDone: () -> Unit) {
                 }
             }
             error?.let { item { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) } }
-            item { Button(onClick = ::submit, modifier = Modifier.fillMaxWidth().height(52.dp), enabled = !loading, shape = MaterialTheme.shapes.extraLarge) { if (loading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Save Expense") } }
+            item {
+                PrimaryButton(if (loading) "Saving…" else "Save Expense", ::submit, Modifier.fillMaxWidth(), enabled = !loading)
+            }
         }
     }
 }

@@ -1,5 +1,11 @@
 package com.foleyit.itflow.ui.screens.invoices
 
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.SecondaryButton
+import com.foleyit.itflow.ui.components.LineItemCard
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.KeyValue
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
@@ -39,7 +45,17 @@ fun InvoiceDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = state?.getOrNull()?.let { "Invoice #${it.number}" } ?: "Invoice", onBack = { navController.popBackStack() })
+            val doc = state?.getOrNull()
+            RivetHeader(
+                "Invoice",
+                onBack = { navController.popBackStack() },
+                content = if (doc == null) null else ({
+                    Text("Invoice #${doc.number}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    doc.client?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                    }
+                }),
+            )
         }
     ) { padding ->
     when {
@@ -47,51 +63,31 @@ fun InvoiceDetailScreen(id: Int, navController: NavController) {
         state!!.isFailure -> Box(Modifier.fillMaxSize().padding(padding)) { ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load) }
         else -> {
             val inv = state!!.getOrThrow()
-            val statusColor: Color = MaterialTheme.statusColors.forFinancialStatus(inv.status)
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("Invoice #${inv.number}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Row {
-                                    Surface(color = statusColor.copy(alpha = 0.12f), shape = MaterialTheme.shapes.small) { Text(inv.status ?: "", modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = statusColor, fontWeight = FontWeight.SemiBold) }
-                                    inv.guestUrl?.let { url -> IconButton(onClick = { com.foleyit.itflow.ui.util.openWebUrl(context, "${ApiClient.serverUrl}$url") }) { Icon(Icons.Outlined.OpenInBrowser, "Open in browser") } }
-                                }
-                            }
-                            Text(inv.client ?: "", color = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.height(12.dp))
-                            // Servers that don't report a balance fall back to the total, labelled "Total" so a part-paid invoice doesn't read as fully owing.
-                            Row {
-                                Column(Modifier.weight(1f)) { Text("Date", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline); Text(inv.date ?: "") }
-                                Column(Modifier.weight(1f)) { Text("Due", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline); Text(inv.dueDate ?: "", color = if (inv.status == "Overdue") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
-                                Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.End) { Text(if (inv.balance != null) "Balance" else "Total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline); Text(currency.format(inv.balance ?: inv.total ?: 0.0), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
-                            }
-                        }
-                    }
+                    KeyValueCard(listOfNotNull(
+                        inv.date?.let { KeyValue("Date", it) },
+                        inv.dueDate?.let { KeyValue("Due", it, if (inv.status == "Overdue") Tone.Red else null) },
+                        inv.status?.let { KeyValue("Status", it) },
+                        // Servers that don't report a balance fall back to the total, labelled "Total" so a part-paid invoice doesn't read as fully owing.
+                        KeyValue(if (inv.balance != null) "Balance" else "Total", currency.format(inv.balance ?: inv.total ?: 0.0)),
+                    ))
+                }
+                item { Text("Line Items", style = MaterialTheme.typography.titleMedium) }
+                items(inv.items.size) { i ->
+                    val item = inv.items[i]
+                    LineItemCard(item.description ?: "", "${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}",
+                        currency.format(item.total ?: 0.0))
                 }
                 item {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Line Items", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(12.dp))
-                            inv.items.forEach { item ->
-                                Row(Modifier.padding(bottom = 12.dp)) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(item.description ?: "", fontWeight = FontWeight.Medium)
-                                        Text("${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                                    }
-                                    Text(currency.format(item.total ?: 0.0), fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            HorizontalDivider(); Spacer(Modifier.height(8.dp))
-                            listOf("Subtotal" to inv.subtotal, "Tax" to inv.tax, "Total" to inv.total).forEach { (l, v) ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(l, fontWeight = if (l == "Total") FontWeight.Bold else FontWeight.Normal)
-                                    Text(currency.format(v ?: 0.0), fontWeight = if (l == "Total") FontWeight.Bold else FontWeight.Normal)
-                                }
-                            }
-                        }
+                    KeyValueCard(listOf("Subtotal" to inv.subtotal, "Tax" to inv.tax, "Total" to inv.total)
+                        .map { (label, value) -> KeyValue(label, currency.format(value ?: 0.0)) })
+                }
+                inv.guestUrl?.let { url ->
+                    item {
+                        SecondaryButton("Open in browser", {
+                            com.foleyit.itflow.ui.util.openWebUrl(context, "${ApiClient.serverUrl}$url")
+                        }, Modifier.fillMaxWidth(), Icons.Outlined.OpenInBrowser)
                     }
                 }
             }

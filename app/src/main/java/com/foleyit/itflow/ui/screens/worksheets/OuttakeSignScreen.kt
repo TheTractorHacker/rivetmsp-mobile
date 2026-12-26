@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.graphics.Bitmap
 import android.util.Base64
@@ -119,7 +120,7 @@ fun OuttakeSignScreen(outtakeId: Int, navController: NavController) {
         bottomBar = {
             val ot = outtake?.getOrNull()
             if (ot != null && !ot.signed) {
-                Surface(tonalElevation = 3.dp, shadowElevation = 8.dp) {
+                Surface(color = MaterialTheme.colorScheme.background) {
                     Column(Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding()) {
                         if (error != null) {
                             Surface(
@@ -136,21 +137,7 @@ fun OuttakeSignScreen(outtakeId: Int, navController: NavController) {
                                 }
                             }
                         }
-                        Button(
-                            onClick = ::sign,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = MaterialTheme.shapes.extraLarge,
-                            enabled = !loading
-                        ) {
-                            if (loading) {
-                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary)
-                            } else {
-                                Icon(Icons.Outlined.Draw, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Sign & Complete", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
+                        PrimaryButton(if (loading) "Signing…" else "Sign & Complete", ::sign, Modifier.fillMaxWidth(), Icons.Outlined.Draw, enabled = !loading)
                     }
                 }
             }

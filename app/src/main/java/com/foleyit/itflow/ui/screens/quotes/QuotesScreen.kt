@@ -43,18 +43,13 @@ fun QuotesScreen(navController: NavController) {
 LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ls.items, key = { it.id }) { q ->
                         val statusColor = MaterialTheme.statusColors.forFinancialStatus(q.status)
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = { navController.navigate(Screen.QuoteDetail.go(q.id)) }) {
-                            ListItem(
-                                headlineContent = { Text(q.subject ?: "", fontWeight = FontWeight.Medium) },
-                                supportingContent = { Text("${q.client ?: ""} · ${q.date ?: ""}") },
-                                trailingContent = {
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(currency.format(q.total ?: 0.0), fontWeight = FontWeight.Bold)
-                                        Surface(color = statusColor.copy(alpha = 0.12f), shape = MaterialTheme.shapes.extraSmall) { Text(q.status ?: "", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = statusColor) }
-                                    }
-                                }
-                            )
-                        }
+                        RivetListCard(
+                            title = q.subject ?: "",
+                            lines = listOf(q.client.orEmpty(), q.date.orEmpty()),
+                            badge = { Icon(Icons.Outlined.RequestQuote, null) },
+                            onClick = { navController.navigate(Screen.QuoteDetail.go(q.id)) },
+                            trailing = { AmountAndStatus(currency.format(q.total ?: 0.0), q.status, statusColor) },
+                        )
                     }
                     if (ls.hasMore) {
                         item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }

@@ -1,5 +1,10 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.SecondaryButton
+import com.foleyit.itflow.ui.components.LineItemCard
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.KeyValue
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
@@ -39,7 +44,17 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = state?.getOrNull()?.let(::quoteHeading) ?: "Quote", onBack = { navController.popBackStack() })
+            val doc = state?.getOrNull()
+            RivetHeader(
+                "Quote",
+                onBack = { navController.popBackStack() },
+                content = if (doc == null) null else ({
+                    Text(quoteHeading(doc), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    doc.client?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                    }
+                }),
+            )
         }
     ) { padding ->
     when {
@@ -47,50 +62,28 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
         state!!.isFailure -> Box(Modifier.fillMaxSize().padding(padding)) { ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load) }
         else -> {
             val q = state!!.getOrThrow()
-            val statusColor: Color = MaterialTheme.statusColors.forFinancialStatus(q.status)
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text(quoteHeading(q), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                q.guestUrl?.let {
-                                    val url = "${ApiClient.serverUrl}$it"
-                                    IconButton(onClick = { com.foleyit.itflow.ui.util.openWebUrl(context, url) }) { Icon(Icons.Outlined.OpenInBrowser, "Open in browser") }
-                                }
-                            }
-                            Text(q.client ?: "", color = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) { Text("${q.date ?: ""}", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall) }
-                                Surface(color = statusColor.copy(alpha = 0.12f), shape = MaterialTheme.shapes.small) { Text(q.status ?: "", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = statusColor, fontWeight = FontWeight.SemiBold) }
-                            }
-                        }
-                    }
+                    KeyValueCard(listOfNotNull(
+                        q.date?.let { KeyValue("Date", it) },
+                        q.status?.let { KeyValue("Status", it) },
+                    ))
+                }
+                item { Text("Line Items", style = MaterialTheme.typography.titleMedium) }
+                items(q.items.size) { i ->
+                    val item = q.items[i]
+                    LineItemCard(item.description ?: "", "${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}",
+                        currency.format(item.total ?: 0.0))
                 }
                 item {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Line Items", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(12.dp))
-                            (q.items).forEach { item ->
-                                Row(Modifier.padding(bottom = 12.dp)) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(item.description ?: "", fontWeight = FontWeight.Medium)
-                                        Text("${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                                    }
-                                    Text(currency.format(item.total ?: 0.0), fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            HorizontalDivider()
-                            Spacer(Modifier.height(8.dp))
-                            listOf("Subtotal" to q.subtotal, "Tax" to q.tax, "Total" to q.total).forEach { (l, v) ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(l, fontWeight = if (l == "Total") FontWeight.Bold else FontWeight.Normal)
-                                    Text(currency.format(v ?: 0.0), fontWeight = if (l == "Total") FontWeight.Bold else FontWeight.Normal)
-                                }
-                            }
-                        }
+                    KeyValueCard(listOf("Subtotal" to q.subtotal, "Tax" to q.tax, "Total" to q.total)
+                        .map { (label, value) -> KeyValue(label, currency.format(value ?: 0.0)) })
+                }
+                q.guestUrl?.let { url ->
+                    item {
+                        SecondaryButton("Open in browser", {
+                            com.foleyit.itflow.ui.util.openWebUrl(context, "${ApiClient.serverUrl}$url")
+                        }, Modifier.fillMaxWidth(), Icons.Outlined.OpenInBrowser)
                     }
                 }
             }
