@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.search
 
+import com.foleyit.itflow.ui.components.toneForPriority
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetListCard
 import androidx.compose.foundation.layout.Box
 import com.foleyit.itflow.ui.components.HeaderSearchField
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -91,19 +94,19 @@ fun SearchScreen(navController: NavController) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (rr.tickets.isNotEmpty()) {
-                        item { SectionHeader("Tickets", Icons.Outlined.ConfirmationNumber) }
+                        item { SectionHeader("Tickets") }
                         items(rr.tickets) { t ->
                             TicketResultCard(t) { navController.navigate(Screen.TicketDetail.go(t.id)) }
                         }
                     }
                     if (rr.clients.isNotEmpty()) {
-                        item { SectionHeader("Clients", Icons.Outlined.Business) }
+                        item { SectionHeader("Clients") }
                         items(rr.clients) { c ->
                             ClientResultCard(c) { navController.navigate(Screen.ClientDetail.go(c.id)) }
                         }
                     }
                     if (rr.assets.isNotEmpty()) {
-                        item { SectionHeader("Assets", Icons.Outlined.Devices) }
+                        item { SectionHeader("Assets") }
                         items(rr.assets) { a ->
                             AssetResultCard(a) { navController.navigate(Screen.AssetDetail.go(a.id)) }
                         }
@@ -115,105 +118,42 @@ fun SearchScreen(navController: NavController) {
     }
 }
 
-/** Ticket result row — a thin priority-color accent bar, same idiom as TicketCard on the Tickets list screen. */
+/** Ticket result row: the number sits in a square tinted by priority. */
 @Composable
 private fun TicketResultCard(t: TicketSummary, onClick: () -> Unit) {
-    val priorityColor = MaterialTheme.statusColors.forPriority(t.priority)
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = priorityColor,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.width(4.dp).height(40.dp)
-            ) {}
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "#${t.number} ${t.subject}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    "${t.status ?: ""} · ${t.client ?: ""}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
-        }
-    }
+    RivetListCard(
+        title = t.subject,
+        lines = listOf(listOfNotNull(t.status, t.client).filter { it.isNotBlank() }.joinToString(" · ")),
+        tone = toneForPriority(t.priority),
+        badge = { Text("${t.number}", style = MaterialTheme.typography.labelLarge) },
+        onClick = onClick,
+    )
 }
 
-/** Client result row — initial-letter avatar tile, same idiom as the Clients list screen. */
 @Composable
 private fun ClientResultCard(c: ClientSummary, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        ListItem(
-            headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
-            leadingContent = {
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            c.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-        )
-    }
+    RivetListCard(
+        title = c.name,
+        badge = { Text(c.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?") },
+        onClick = onClick,
+    )
 }
 
-/** Asset result row — device-icon tile so it reads distinctly from the ticket/client rows above it. */
 @Composable
 private fun AssetResultCard(a: AssetSummary, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        ListItem(
-            headlineContent = { Text(a.name, fontWeight = FontWeight.Medium) },
-            supportingContent = {
-                Text("${listOfNotNull(a.make, a.model).joinToString(" ")} · ${a.client ?: ""}")
-            },
-            leadingContent = {
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.Devices, null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    }
-                }
-            },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-        )
-    }
+    RivetListCard(
+        title = a.name,
+        lines = listOf(
+            listOf(listOfNotNull(a.make, a.model).joinToString(" "), a.client.orEmpty())
+                .filter { it.isNotBlank() }.joinToString(" · ")
+        ),
+        tone = Tone.Green,
+        badge = { Icon(Icons.Outlined.Devices, null) },
+        onClick = onClick,
+    )
 }
 
 @Composable
-private fun SectionHeader(title: String, icon: ImageVector) {
-    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
+private fun SectionHeader(title: String) {
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
 }

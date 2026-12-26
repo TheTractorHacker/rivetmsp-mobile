@@ -321,7 +321,7 @@ fun MainScreen(
             }
             composable(Screen.Expenses.route) { ExpensesScreen(navController) }
             composable(Screen.AddExpense.route) { AddExpenseScreen { navController.popBackStack() } }
-            composable(Screen.Notifications.route) { NotificationsScreen() }
+            composable(Screen.Notifications.route) { NotificationsScreen { navController.popBackStack() } }
             composable(Screen.Alerts.route) { AlertsScreen(navController) }
             composable(Screen.Profile.route) { ProfileScreen(navController, prefs, onChangeServer, onLoggedOut) }
             composable(Screen.KnowledgeBase.route) { KnowledgeBaseScreen(navController) }

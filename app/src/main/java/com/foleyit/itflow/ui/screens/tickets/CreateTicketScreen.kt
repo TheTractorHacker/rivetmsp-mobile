@@ -142,7 +142,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
             results = runCatching { ApiClient.service().getClients(search = query.trim(), page = 1).data }
                 .getOrDefault(clients?.data.orEmpty())
         }
-        ModalBottomSheet(onDismissRequest = { showClientPicker = false }) {
+        ModalBottomSheet(onDismissRequest = { showClientPicker = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp).navigationBarsPadding()) {
                 Text("Select Client", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
@@ -156,19 +156,21 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     Surface(onClick = { selectedClientId = null; selectedClientName = ""; selectedAssetId = null; selectedAssetName = ""; showClientPicker = false },
-                        modifier = Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                         Text("— No Client —", Modifier.padding(16.dp),
                             color = MaterialTheme.colorScheme.outline)
                     }
-                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
                     results.forEach { c ->
                         Surface(onClick = {
                             if (selectedClientId != c.id) { selectedAssetId = null; selectedAssetName = "" }
                             selectedClientId = c.id; selectedClientName = c.name; showClientPicker = false
-                        }, modifier = Modifier.fillMaxWidth()) {
+                        }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                             Text(c.name, Modifier.padding(16.dp))
                         }
-                        HorizontalDivider()
+                        Spacer(Modifier.height(8.dp))
                     }
                     if (results.isEmpty()) Text("No matching clients", Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.outline)
@@ -184,7 +186,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
             it.name.contains(q, ignoreCase = true) || it.email?.contains(q, ignoreCase = true) == true ||
                 it.title?.contains(q, ignoreCase = true) == true
         }
-        ModalBottomSheet(onDismissRequest = { showContactPicker = false }) {
+        ModalBottomSheet(onDismissRequest = { showContactPicker = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp).navigationBarsPadding()) {
                 Text("Select Contact", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
@@ -198,14 +200,16 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Surface(onClick = { selectedContactId = null; showContactPicker = false },
-                    modifier = Modifier.fillMaxWidth()) {
+                    modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                     Text("Primary contact (automatic)", Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.outline)
                 }
-                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
                 shown.forEach { c ->
                     Surface(onClick = { selectedContactId = c.id; showContactPicker = false },
-                        modifier = Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                         Column(Modifier.padding(16.dp)) {
                             Text(c.name)
                             val sub = listOfNotNull(c.title, c.email).filter { it.isNotBlank() }.joinToString(" · ")
@@ -213,7 +217,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                                 color = MaterialTheme.colorScheme.outline)
                         }
                     }
-                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
                 }
                 if (shown.isEmpty()) Text("No matching contacts", Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.outline)
@@ -223,15 +227,16 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
     }
 
     if (showAssetPicker) {
-        ModalBottomSheet(onDismissRequest = { showAssetPicker = false }) {
+        ModalBottomSheet(onDismissRequest = { showAssetPicker = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp).navigationBarsPadding()) {
                 Text("Select Asset", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Surface(onClick = { selectedAssetId = null; selectedAssetName = ""; showAssetPicker = false },
-                    modifier = Modifier.fillMaxWidth()) {
+                    modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                     Text("— No Asset —", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.outline)
                 }
-                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
                 if (assetsLoading) {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else if (assets.isEmpty()) {
@@ -240,7 +245,8 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                 assets.forEach { a ->
                     Surface(onClick = {
                         selectedAssetId = a.id; selectedAssetName = a.name; showAssetPicker = false
-                    }, modifier = Modifier.fillMaxWidth()) {
+                    }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                         Column(Modifier.padding(16.dp)) {
                             Text(a.name)
                             listOfNotNull(a.type, a.tag).filter { it.isNotBlank() }.joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
@@ -248,31 +254,33 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                             }
                         }
                     }
-                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
     }
 
     if (showCategoryPicker) {
-        ModalBottomSheet(onDismissRequest = { showCategoryPicker = false }) {
+        ModalBottomSheet(onDismissRequest = { showCategoryPicker = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp).navigationBarsPadding()) {
                 Text("Select Category", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Surface(onClick = { selectedCategoryId = null; showCategoryPicker = false },
-                    modifier = Modifier.fillMaxWidth()) {
+                    modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                     Text("— No Category —", Modifier.padding(16.dp),
                         color = MaterialTheme.colorScheme.outline)
                 }
-                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
                 categories.forEach { cat ->
                     Surface(onClick = {
                         selectedCategoryId = cat.id; showCategoryPicker = false
-                    }, modifier = Modifier.fillMaxWidth()) {
+                    }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                         Text(cat.name, Modifier.padding(16.dp))
                     }
-                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }

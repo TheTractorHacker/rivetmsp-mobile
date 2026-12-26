@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -78,7 +79,7 @@ fun TicketChatScreen(ticketId: Int, navController: NavController) {
         },
         bottomBar = {
             if (!chatDisabled) {
-                Surface(tonalElevation = 2.dp) {
+                Surface(color = MaterialTheme.colorScheme.background) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -93,6 +94,9 @@ fun TicketChatScreen(ticketId: Int, navController: NavController) {
                         )
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(
+                            modifier = Modifier.size(52.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader),
                             enabled = draft.isNotBlank() && !sending,
                             onClick = {
                                 val text = draft.trim()
@@ -171,34 +175,21 @@ private fun ChatBubble(msg: ChatMessage) {
     ) {
         Surface(
             color = if (isAgent) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant,
+                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = if (isAgent) MaterialTheme.colorScheme.onPrimaryContainer
+                           else MaterialTheme.colorScheme.onSurface,
             shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.widthIn(max = 280.dp)
+            shadowElevation = 1.dp,
+            modifier = Modifier.widthIn(max = 300.dp)
         ) {
             Column(
-                Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                if (!msg.senderName.isNullOrBlank()) {
-                    Text(
-                        msg.senderName,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isAgent) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
+                Text(msg.message, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    msg.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isAgent) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    fmtDate(msg.createdAt),
+                    listOfNotNull(msg.senderName?.takeIf { it.isNotBlank() }, fmtDate(msg.createdAt)).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isAgent) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-                            else MaterialTheme.colorScheme.outline
                 )
             }
         }

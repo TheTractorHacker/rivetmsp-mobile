@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.alerts
 
+import com.foleyit.itflow.ui.components.RivetCard
 import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
@@ -96,52 +97,36 @@ private fun AlertCard(
 ) {
     val severityColor = MaterialTheme.statusColors.forAlertSeverity(alert.severity)
     val statusColor = MaterialTheme.statusColors.forAlertStatus(alert.status)
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Row(modifier = Modifier.padding(16.dp)) {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = severityColor.copy(alpha = 0.15f), modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    val icon = if (alert.source == "backup") Icons.Outlined.CloudUpload else Icons.Outlined.Dns
-                    Icon(icon, null, tint = severityColor, modifier = Modifier.size(20.dp))
-                }
+    val who = listOfNotNull(alert.subject, alert.clientName).filter { it.isNotBlank() }.joinToString(" · ")
+    RivetCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(color = severityColor.copy(alpha = 0.15f), shape = MaterialTheme.shapes.extraSmall) {
+                Text(alert.severity, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelMedium, color = severityColor)
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(alert.message ?: "", style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Both chips share the same tinted-container + colored-text idiom used
-                    // everywhere else in the app (Invoices/Quotes/Tickets) — previously this
-                    // severity chip alone used a solid fill with hardcoded white text, which
-                    // silently broke (near-invisible white-on-pastel) once dark mode used a
-                    // light severity tone. A single shared idiom sidesteps that class of bug.
-                    Surface(color = severityColor.copy(alpha = 0.15f), shape = MaterialTheme.shapes.extraSmall) {
-                        Text(alert.severity, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                            style = MaterialTheme.typography.labelSmall, color = severityColor)
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Surface(color = statusColor.copy(alpha = 0.15f), shape = MaterialTheme.shapes.extraSmall) {
-                        Text(alert.status, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                            style = MaterialTheme.typography.labelSmall, color = statusColor)
-                    }
+            Surface(color = statusColor.copy(alpha = 0.15f), shape = MaterialTheme.shapes.extraSmall) {
+                Text(alert.status, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelMedium, color = statusColor)
+            }
+        }
+        if (who.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(who, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(alert.message ?: "", style = MaterialTheme.typography.bodyLarge)
+        if (alert.status != "resolved") {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (alert.status == "new") {
+                    OutlinedButton(onClick = onAcknowledge, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Acknowledge") }
                 }
-                val subtitle = listOfNotNull(alert.subject, alert.clientName).joinToString(" · ")
-                if (subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Row(Modifier.padding(top = 6.dp)) {
-                    if (alert.status != "resolved") {
-                        if (alert.status == "new") {
-                            TextButton(onClick = onAcknowledge, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Acknowledge") }
-                        }
-                        TextButton(onClick = onResolve, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Resolve") }
-                    }
-                    if (alert.ticketId != null) {
-                        TextButton(onClick = onViewTicket, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                            Text(alert.ticketLabel?.takeIf { it.isNotBlank() } ?: "View Ticket")
-                        }
-                    }
-                }
+                OutlinedButton(onClick = onResolve, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Resolve") }
+            }
+        }
+        if (alert.ticketId != null) {
+            TextButton(onClick = onViewTicket, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(alert.ticketLabel?.takeIf { it.isNotBlank() } ?: "View Ticket")
             }
         }
     }
