@@ -33,3 +33,4 @@
 | Projects and contracts | Money and hours use the app's existing number format ($8000.0) | unchanged formatting |
 | Sign in | Company logo above the title when the server has one | app |
 | Certificate | The Trust button and warning stay as before | security wording and check unchanged |
+| Home | The line under the greeting gives unread notifications only; the mockup also says how many tickets are overdue (the red tile shows it) | app |
