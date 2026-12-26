@@ -61,7 +61,10 @@ fun CompanyLogo(modifier: Modifier = Modifier) {
     if (brand.loading) {
         Box(modifier) // Avoid flashing product branding while cached company identity loads.
     } else if (brand.bitmap != null) {
-        Image(brand.bitmap.asImageBitmap(), brand.name, modifier, contentScale = ContentScale.Fit)
+        // Logos are usually drawn for a light page; keep them readable on the dark header.
+        Image(brand.bitmap.asImageBitmap(), brand.name,
+            modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .background(Color.White).padding(4.dp), contentScale = ContentScale.Fit)
     } else if (brand.fromServer) {
         // The server has no (or an unreadable) logo: show the company's own name, not ours.
         Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {

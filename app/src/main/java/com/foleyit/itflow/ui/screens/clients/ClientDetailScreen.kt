@@ -113,8 +113,8 @@ private fun ClientInfoTab(client: ClientDetail, context: android.content.Context
         client.zip.orEmpty(),
     ).filter { it.isNotBlank() }.joinToString(", ")
     val rows = listOfNotNull(
-        client.phone?.takeIf { it.isNotBlank() }?.let { KeyValue("Phone", it, onClick = dial) },
-        client.website?.takeIf { it.isNotBlank() }?.let { KeyValue("Website", it, onClick = browse) },
+        client.phone?.takeIf { it.isNotBlank() }?.let { KeyValue("Phone", it, actionLabel = "Call", onClick = dial) },
+        client.website?.takeIf { it.isNotBlank() }?.let { KeyValue("Website", it, actionLabel = "Open website", onClick = browse) },
         address.takeIf { it.isNotBlank() }?.let { KeyValue("Address", it) },
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +176,7 @@ private fun ClientContactsTab(contacts: List<Contact>, context: android.content.
         items(contacts) { c ->
             RivetListCard(
                 title = c.name,
-                lines = listOfNotNull(c.title, c.phone),
+                lines = listOfNotNull(c.title, c.phone, c.email),
                 badge = { Text(initialOf(c.name)) },
                 trailing = {
                     Row {

@@ -24,8 +24,8 @@ class HomeHeaderTest {
 
     @Test
     fun scheduleBadgeShowsClockTime() {
-        assertEquals("9:30", timeOfDay("2026-12-25 09:30:00"))
-        assertEquals("1:00", timeOfDay("2026-12-25 13:00:00"))
+        assertEquals("9:30\nAM", timeOfDay("2026-12-25 09:30:00"))
+        assertEquals("1:00\nPM", timeOfDay("2026-12-25 13:00:00"))
         assertNull(timeOfDay("tomorrow"))
     }
 

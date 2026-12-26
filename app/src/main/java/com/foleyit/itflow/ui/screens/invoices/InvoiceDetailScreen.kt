@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.invoices
 
+import com.foleyit.itflow.ui.components.financialTone
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.SecondaryButton
@@ -68,7 +69,7 @@ fun InvoiceDetailScreen(id: Int, navController: NavController) {
                     KeyValueCard(listOfNotNull(
                         inv.date?.let { KeyValue("Date", it) },
                         inv.dueDate?.let { KeyValue("Due", it, if (inv.status == "Overdue") Tone.Red else null) },
-                        inv.status?.let { KeyValue("Status", it) },
+                        inv.status?.let { KeyValue("Status", it, financialTone(it)) },
                         // Servers that don't report a balance fall back to the total, labelled "Total" so a part-paid invoice doesn't read as fully owing.
                         KeyValue(if (inv.balance != null) "Balance" else "Total", currency.format(inv.balance ?: inv.total ?: 0.0)),
                     ))

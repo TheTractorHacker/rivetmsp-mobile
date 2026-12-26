@@ -51,7 +51,7 @@ fun KnowledgeBaseScreen(navController: NavController) {
     Scaffold(
         topBar = {
 RivetHeader("Knowledge Base", onBack = { navController.popBackStack() }) {
-                HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search articles…")
+                HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search articles…", onSearch = { list.refresh() })
                 if (categories.isNotEmpty()) {
                     val names = listOf("All") + categories.map { it.name }
                     val selected = categories.indexOfFirst { it.id == selectedCategory } + 1

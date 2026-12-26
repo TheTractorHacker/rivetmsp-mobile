@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.components.financialTone
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.SecondaryButton
 import com.foleyit.itflow.ui.components.LineItemCard
@@ -66,7 +67,7 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
                 item {
                     KeyValueCard(listOfNotNull(
                         q.date?.let { KeyValue("Date", it) },
-                        q.status?.let { KeyValue("Status", it) },
+                        q.status?.let { KeyValue("Status", it, financialTone(it)) },
                     ))
                 }
                 item { Text("Line Items", style = MaterialTheme.typography.titleMedium) }

@@ -249,6 +249,8 @@ private fun BiometricLockScreen(prefs: AppPreferences, onUnlocked: () -> Unit, o
     LaunchedEffect(Unit) { authenticate() }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // The status bar icons are light, so this light page needs the dark strip behind them.
+        Box(Modifier.align(Alignment.TopCenter)) { com.foleyit.itflow.ui.components.StatusBarScrim() }
         Column(horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Icon(Icons.Outlined.Fingerprint, null, Modifier.size(72.dp),

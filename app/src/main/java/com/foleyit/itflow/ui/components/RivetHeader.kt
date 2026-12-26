@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -126,13 +129,21 @@ fun HeaderChip(label: String, selected: Boolean, leading: (@Composable () -> Uni
 
 /** The search box that sits in a header. */
 @Composable
-fun HeaderSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun HeaderSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    onSearch: (() -> Unit)? = null,
+) {
     val container = with(MaterialTheme.colorScheme) {
         if (background.luminance() < 0.5f) surfaceContainer else surfaceContainerLowest
     }
     TextField(
         value = value,
         onValueChange = onValueChange,
+        keyboardOptions = KeyboardOptions(imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Default),
+        keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder, maxLines = 1) },
         leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) },

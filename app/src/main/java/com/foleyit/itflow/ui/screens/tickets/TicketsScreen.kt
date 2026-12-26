@@ -124,7 +124,6 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                     HeaderChip("Open", selectedTab == 0) { selectedTab = 0 }
                     HeaderChip("Closed", selectedTab == 1) { selectedTab = 1 }
                     HeaderChip("Mine", mineOnly) { mineOnly = !mineOnly }
-                }
                 HeaderChip(
                     "Filters",
                     showFilterSheet || filtersActive,
@@ -132,7 +131,7 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                 ) { showFilterSheet = true }
                 if (savedViews.isNotEmpty()) {
                     Box {
-                        HeaderChip("Saved Views", false) { showViewsMenu = true }
+                        HeaderChip("Saved Views", activeView != null) { showViewsMenu = true }
                         DropdownMenu(expanded = showViewsMenu, onDismissRequest = { showViewsMenu = false }) {
                             savedViews.forEach { view ->
                                 DropdownMenuItem(
@@ -142,6 +141,7 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -222,7 +222,7 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                 // Closed tickets — simple flat list
                 PullToRefreshList(list) {
 LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(ls.items, key = { it.id }) { t ->

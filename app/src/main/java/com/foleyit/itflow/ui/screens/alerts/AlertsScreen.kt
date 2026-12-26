@@ -100,6 +100,9 @@ private fun AlertCard(
     val who = listOfNotNull(alert.subject, alert.clientName).filter { it.isNotBlank() }.joinToString(" · ")
     RivetCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val backup = alert.source == "backup"
+            Icon(if (backup) Icons.Outlined.CloudUpload else Icons.Outlined.Dns, if (backup) "Backup alert" else "Device alert",
+                Modifier.size(20.dp), tint = severityColor)
             Surface(color = severityColor.copy(alpha = 0.15f), shape = MaterialTheme.shapes.extraSmall) {
                 Text(alert.severity, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     style = MaterialTheme.typography.labelMedium, color = severityColor)

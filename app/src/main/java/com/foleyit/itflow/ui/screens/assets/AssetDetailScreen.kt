@@ -127,7 +127,7 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                         row("Location", a.locationName?.takeIf { it.isNotBlank() } ?: a.physicalLocation)
                         row("Contact", a.contactName)
                         a.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                            add(KeyValue("Phone", phone) {
+                            add(KeyValue("Phone", phone, actionLabel = "Call") {
                                 // A tablet without a dialer must not crash the screen.
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))

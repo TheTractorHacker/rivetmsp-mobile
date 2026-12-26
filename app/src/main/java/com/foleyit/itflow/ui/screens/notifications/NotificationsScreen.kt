@@ -31,7 +31,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { load() }
 
     Scaffold(topBar = {
-        val count = state?.getOrNull()?.data?.size ?: 0
+        val count = state?.getOrNull()?.total ?: 0
         RivetHeader(
             "Notifications",
             onBack = onBack,

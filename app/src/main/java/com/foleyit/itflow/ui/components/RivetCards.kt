@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -89,7 +90,13 @@ fun RivetBadge(tone: Tone, content: @Composable () -> Unit) {
     }
 }
 
-data class KeyValue(val label: String, val value: String, val tone: Tone? = null, val onClick: (() -> Unit)? = null)
+data class KeyValue(
+    val label: String,
+    val value: String,
+    val tone: Tone? = null,
+    val actionLabel: String? = null,
+    val onClick: (() -> Unit)? = null,
+)
 
 @Composable
 fun KeyValueCard(rows: List<KeyValue>) {
@@ -98,7 +105,7 @@ fun KeyValueCard(rows: List<KeyValue>) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (row.onClick != null) Modifier.clickable(onClick = row.onClick).heightIn(min = 48.dp) else Modifier)
+                    .then(if (row.onClick != null) Modifier.clickable(onClickLabel = row.actionLabel, role = Role.Button, onClick = row.onClick).heightIn(min = 48.dp) else Modifier)
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -187,4 +194,12 @@ private fun RivetCardsPreview() {
             StatTile("34", "Unassigned", onHeader = false)
         }
     }
+}
+
+/** Invoice and quote states that need a colour; the others stay plain. */
+fun financialTone(status: String?): Tone? = when (status) {
+    "Paid", "Accepted" -> Tone.Green
+    "Overdue", "Declined" -> Tone.Red
+    "Partial" -> Tone.Amber
+    else -> null
 }

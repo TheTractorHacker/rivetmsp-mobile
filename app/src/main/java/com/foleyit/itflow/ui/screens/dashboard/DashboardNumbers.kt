@@ -70,9 +70,9 @@ fun greetingFor(hour: Int, name: String): String {
     return if (first.isEmpty()) part else "$part, $first"
 }
 
-/** "9:30" from a server date-time, or null when it has no time part. */
+/** "9:30" over "AM" from a server date-time, or null when it has no time part. */
 fun timeOfDay(dateTime: String): String? {
     val match = Regex("""\d{4}-\d{2}-\d{2} (\d{2}):(\d{2}).*""").matchEntire(dateTime) ?: return null
     val (hour, minute) = match.destructured
-    return "${(hour.toInt() + 11) % 12 + 1}:$minute"
+    return "${(hour.toInt() + 11) % 12 + 1}:$minute\n${if (hour.toInt() < 12) "AM" else "PM"}"
 }

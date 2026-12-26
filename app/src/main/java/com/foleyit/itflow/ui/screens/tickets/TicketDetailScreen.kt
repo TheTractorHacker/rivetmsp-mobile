@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.foleyit.itflow.ui.components.ActionTile
 import com.foleyit.itflow.ui.components.KeyValue
 import com.foleyit.itflow.ui.components.KeyValueCard
@@ -355,13 +356,13 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
             ) {
                 SecondaryButton(
                     "Reply to Client",
-                    { replyPublic = true; showReply = true },
+                    { replyPublic = replyVisibility(replyDraft, replyPublic, true); showReply = true },
                     Modifier.weight(1f),
                     Icons.Outlined.Forum,
                 )
                 PrimaryButton(
                     "Add Note",
-                    { replyPublic = false; showReply = true },
+                    { replyPublic = replyVisibility(replyDraft, replyPublic, false); showReply = true },
                     Modifier.weight(1f),
                     Icons.AutoMirrored.Outlined.StickyNote2,
                 )
@@ -407,9 +408,14 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                                     color = MaterialTheme.brand.headerMuted)
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                itemVerticalAlignment = Alignment.CenterVertically) {
                                 ticket.status?.let { status ->
-                                    Box(Modifier.clickable(onClickLabel = "Change Status") { showStatusPicker = true }) {
+                                    Box(
+                                        Modifier.clickable(onClickLabel = "Change Status") { showStatusPicker = true }
+                                            .minimumInteractiveComponentSize(),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         RivetPill("$status ▾", Tone.Blue)
                                     }
                                 }
@@ -472,12 +478,12 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                             }
                             ticket.createdAt?.let { add(KeyValue("Opened", fmtDate(it))) }
                             ticket.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                add(KeyValue("Phone", phone) {
+                                add(KeyValue("Phone", phone, actionLabel = "Call") {
                                     openContact(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
                                 })
                             }
                             ticket.contactEmail?.takeIf { it.isNotBlank() }?.let { email ->
-                                add(KeyValue("Email", email) {
+                                add(KeyValue("Email", email, actionLabel = "Email") {
                                     openContact(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
                                 })
                             }
@@ -589,3 +595,7 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
         }
     }
 }
+
+/** A saved draft keeps who can see it: a button only chooses for an empty one. */
+internal fun replyVisibility(draft: String, current: Boolean, asked: Boolean): Boolean =
+    if (draft.isBlank()) asked else current
