@@ -1,5 +1,13 @@
 package com.foleyit.itflow.ui.screens.appointments
 
+import com.foleyit.itflow.ui.screens.dashboard.timeOfDay
+import com.foleyit.itflow.ui.components.SecondaryButton
+import com.foleyit.itflow.ui.components.PrimaryButton
+import com.foleyit.itflow.ui.components.toneForPriority
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.RivetBadge
+import com.foleyit.itflow.ui.components.RivetCard
 import androidx.compose.foundation.horizontalScroll
 import com.foleyit.itflow.ui.components.HeaderChip
 import com.foleyit.itflow.ui.components.RootHeader
@@ -138,122 +146,61 @@ fun AppointmentsScreen(navController: NavController) {
 
 @Composable
 private fun AppointmentCard(appt: Appointment, onClick: () -> Unit) {
-    val priorityColor = MaterialTheme.statusColors.forPriority(appt.priority)
     val ctx = LocalContext.current
     val fullAddress = listOfNotNull(appt.address, appt.city, appt.state).joinToString(", ")
-    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(Modifier.padding(16.dp)) {
-            // Color strip
-            Surface(color = priorityColor, shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.width(4.dp).height(72.dp)) {}
+    RivetCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.Top) {
+            val time = appt.schedule?.let { timeOfDay(it) }
+            RivetBadge(toneForPriority(appt.priority)) {
+                if (time != null) Text(time)
+                else Icon(if (appt.onsite) Icons.Outlined.LocationOn else Icons.Outlined.VideoCall, null)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                // Date/time
+                Text(appt.subject, style = MaterialTheme.typography.titleSmall)
+                val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                Text(
+                    listOfNotNull(appt.client, if (appt.onsite) "Onsite visit" else "Remote", appt.assignedTo)
+                        .filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = muted,
+                )
                 appt.schedule?.let { schedule ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            if (appt.onsite) Icons.Outlined.LocationOn else Icons.Outlined.VideoCall,
-                            null, modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            fmtDate(schedule) + (appt.scheduleEnd?.let { " – ${fmtDate(it)}" } ?: ""),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        fmtDate(schedule) + (appt.scheduleEnd?.let { " – ${fmtDate(it)}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall, color = muted,
+                    )
                 }
-                Text(appt.subject, style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium, maxLines = 2)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    appt.client?.let {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Business, null, Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.outline)
-                            Spacer(Modifier.width(3.dp))
-                            Text(it, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline)
-                        }
-                    }
-                    appt.assignedTo?.let {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Person, null, Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.outline)
-                            Spacer(Modifier.width(3.dp))
-                            Text(it, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline)
-                        }
-                    }
+                appt.notes?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 2)
                 }
-                appt.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(notes, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                }
-                appt.address?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.LocationOn, null, Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.outline)
-                        Spacer(Modifier.width(3.dp))
-                        Text(fullAddress, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline, maxLines = 1)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    appt.address?.let {
-                        OutlinedButton(
-                            onClick = {
-                                ctx.startActivity(Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(fullAddress))
-                                ))
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Outlined.Directions, null, Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Drive", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    appt.contactPhone?.let { phone ->
-                        OutlinedButton(
-                            onClick = { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Outlined.Phone, null, Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Call", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onClick,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("#${appt.number}", style = MaterialTheme.typography.labelSmall)
-                    }
+                if (appt.address != null) {
+                    Text(fullAddress, style = MaterialTheme.typography.bodySmall, color = muted)
                 }
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                appt.status?.let {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.small) {
-                        Text(it, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    }
+            appt.status?.let { RivetPill(it, Tone.Gray) }
+        }
+        if (appt.contactPhone != null || appt.address != null) {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                appt.contactPhone?.let { phone ->
+                    SecondaryButton("Call", {
+                        ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                    }, Modifier.weight(1f), Icons.Outlined.Phone)
                 }
-                if (appt.schedule != null) {
-                    FilledTonalIconButton(onClick = { addAppointmentToCalendar(ctx, appt) },
-                        modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.CalendarMonth, "Add to Calendar", Modifier.size(16.dp))
-                    }
+                appt.address?.let {
+                    SecondaryButton("Drive", {
+                        ctx.startActivity(Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(fullAddress))
+                        ))
+                    }, Modifier.weight(1f), Icons.Outlined.Directions)
                 }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            TextButton(onClick = onClick) { Text("#${appt.number}") }
+            if (appt.schedule != null) {
+                TextButton(onClick = { addAppointmentToCalendar(ctx, appt) }) { Text("Add to Calendar") }
             }
         }
     }
@@ -301,7 +248,7 @@ private fun AddAppointmentSheet(
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()
         ) {
@@ -397,24 +344,24 @@ private fun AddAppointmentSheet(
             )
 
             Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                Spacer(Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        selectedTicket?.let { t ->
-                            onCreate(
-                                t.id,
-                                sqlDateTimeFormat.format(startMillis),
-                                if (hasEnd) sqlDateTimeFormat.format(endMillis) else null,
-                                onsite,
-                                notes
-                            )
-                        }
-                    },
-                    enabled = selectedTicket != null
-                ) { Text("Create") }
-            }
+            PrimaryButton(
+                "Create",
+                onClick = {
+                    selectedTicket?.let { t ->
+                        onCreate(
+                            t.id,
+                            sqlDateTimeFormat.format(startMillis),
+                            if (hasEnd) sqlDateTimeFormat.format(endMillis) else null,
+                            onsite,
+                            notes
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = selectedTicket != null,
+            )
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Cancel", onDismiss, Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
         }
     }

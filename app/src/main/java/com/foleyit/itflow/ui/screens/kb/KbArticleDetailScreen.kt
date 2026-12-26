@@ -70,7 +70,7 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
     val scheme = MaterialTheme.colorScheme
     fun css(c: androidx.compose.ui.graphics.Color) = "#%06X".format(0xFFFFFF and c.toArgb())
     val colors = ArticleColors(
-        text = css(scheme.onSurface), background = css(scheme.surface), muted = css(scheme.onSurfaceVariant),
+        text = css(scheme.onSurface), background = css(scheme.background), card = css(scheme.surfaceContainerHighest), muted = css(scheme.onSurfaceVariant),
         link = css(scheme.primary), line = css(scheme.outlineVariant), fill = css(scheme.surfaceVariant),
     )
     // The WebView ignores the system text size unless told.

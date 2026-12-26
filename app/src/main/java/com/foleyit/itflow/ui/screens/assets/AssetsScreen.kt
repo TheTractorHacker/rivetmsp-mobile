@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.assets
 
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.HeaderSearchField
 import com.foleyit.itflow.ui.components.RootHeader
@@ -110,52 +112,21 @@ fun AssetsScreen(navController: NavController) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(displayedItems, key = { it.id }) { a ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = MaterialTheme.shapes.large,
-                                onClick = { navController.navigate(Screen.AssetDetail.go(a.id)) }
-                            ) {
-                                ListItem(
-                                    leadingContent = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .background(
-                                                    MaterialTheme.colorScheme.secondaryContainer,
-                                                    MaterialTheme.shapes.medium
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                assetTypeIcon(a.type),
-                                                null,
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                        }
-                                    },
-                                    headlineContent = { Text(a.name, fontWeight = FontWeight.Medium) },
-                                    supportingContent = {
-                                        Column {
-                                            val model = assetModelLine(a.make, a.model, a.type)
-                                            if (model.isNotBlank()) Text(model)
-                                            if (!a.client.isNullOrBlank()) {
-                                                Text(a.client, style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                            val extra = listOfNotNull(
-                                                a.serial?.takeIf { it.isNotBlank() }?.let { "Serial $it" },
-                                                // Almost everything is deployed, so only say when it is not.
-                                                a.status?.takeIf { it.isNotBlank() && !it.equals("Deployed", true) },
-                                            ).joinToString(" · ")
-                                            if (extra.isNotBlank()) {
-                                                Text(extra, style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                        }
-                                    },
-                                    trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-                                )
-                            }
+                            RivetListCard(
+                                title = a.name,
+                                lines = listOf(
+                                    assetModelLine(a.make, a.model, a.type),
+                                    a.client.orEmpty(),
+                                    listOfNotNull(
+                                        a.serial?.takeIf { it.isNotBlank() }?.let { "Serial $it" },
+                                        // Almost everything is deployed, so only say when it is not.
+                                        a.status?.takeIf { it.isNotBlank() && !it.equals("Deployed", true) },
+                                    ).joinToString(" · "),
+                                ),
+                                tone = Tone.Green,
+                                badge = { Icon(assetTypeIcon(a.type), null) },
+                                onClick = { navController.navigate(Screen.AssetDetail.go(a.id)) },
+                            )
                         }
                         if (ls.hasMore) {
                             item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }

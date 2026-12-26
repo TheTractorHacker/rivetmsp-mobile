@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KbArticleHtmlTest {
-    private val colors = ArticleColors("#000000", "#FFFFFF", "#555555", "#0000FF", "#CCCCCC", "#EEEEEE")
+    private val colors = ArticleColors("#000000", "#FFFFFF", "#555555", "#0000FF", "#CCCCCC", "#EEEEEE", "#FEFEFE")
 
     @Test
     fun `title, details and attachment text cannot add markup`() {
@@ -26,5 +26,16 @@ class KbArticleHtmlTest {
         val html = articleDocument("t", "", "", emptyList(), colors)
         assertTrue(html.contains("no content"))
         assertFalse(html.contains("Attachments"))
+    }
+
+    @Test
+    fun `the title and body sit on a card in the theme colours, attachments below it`() {
+        val html = articleDocument("t", "", "<p>body</p>", listOf(ArticleFile("f", "https://h/f")), colors)
+        assertTrue(html.contains(".article { background: #FEFEFE"))
+        assertTrue(html.contains("color: #000000"))
+        val card = html.substringAfter("<div class=\"article\">").substringBefore("</div>")
+        assertTrue(card.contains("<h1 class=\"title\">t</h1>"))
+        assertTrue(card.contains("<p>body</p>"))
+        assertFalse(card.contains("Attachments"))
     }
 }

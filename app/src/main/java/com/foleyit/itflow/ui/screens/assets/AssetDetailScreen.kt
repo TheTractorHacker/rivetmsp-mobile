@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.assets
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
@@ -44,7 +48,18 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = state?.getOrNull()?.name ?: "Asset", onBack = { navController.popBackStack() })
+            val asset = state?.getOrNull()
+            RivetHeader(
+                "Asset",
+                onBack = { navController.popBackStack() },
+                content = if (asset == null) null else ({
+                    Text(asset.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    asset.type?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                    }
+                    asset.status?.let { RivetPill(it, Tone.Green) }
+                }),
+            )
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
@@ -58,52 +73,13 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Header
                     item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        shape = MaterialTheme.shapes.extraLarge,
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.size(52.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(assetTypeIcon(a.type), null,
-                                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                modifier = Modifier.size(28.dp))
-                                        }
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column {
-                                        Text(a.name, style = MaterialTheme.typography.titleLarge,
-                                            fontWeight = FontWeight.Bold)
-                                        a.type?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-                                    }
-                                }
-                                if (a.status != null) {
-                                    Spacer(Modifier.height(12.dp))
-                                    Surface(color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = MaterialTheme.shapes.small) {
-                                        Text(a.status, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item {
-                        Button(
+                        PrimaryButton(
+                            "Create ticket for this asset",
                             onClick = { navController.navigate(Screen.CreateTicket.go(a.id)) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.extraLarge,
-                        ) {
-                            Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Create ticket for this asset", fontWeight = FontWeight.SemiBold)
-                        }
+                            modifier = Modifier.fillMaxWidth(),
+                            icon = Icons.Outlined.Add,
+                        )
                     }
 
                     // Serial number with copy

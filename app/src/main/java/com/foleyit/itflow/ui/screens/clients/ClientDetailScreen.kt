@@ -1,5 +1,14 @@
 package com.foleyit.itflow.ui.screens.clients
 
+import com.foleyit.itflow.ui.screens.assets.assetTypeIcon
+import com.foleyit.itflow.ui.components.toneForPriority
+import com.foleyit.itflow.ui.components.ActionTile
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.KeyValue
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.RivetCard
+import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -72,27 +81,9 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
             else -> {
                 val client = clientState!!.getOrThrow()
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    // Quick actions
-                    if (client.phone != null || client.website != null) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            client.phone?.let {
-                                OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) },
-                                    modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                                    Icon(Icons.Outlined.Phone, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Call")
-                                }
-                            }
-                            client.website?.let {
-                                OutlinedButton(onClick = { com.foleyit.itflow.ui.util.openWebUrl(context, it) },
-                                    modifier = Modifier.weight(1f)) {
-                                    Icon(Icons.Outlined.Language, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text("Website")
-                                }
-                            }
-                        }
-                    }
                     // Tab content
                     when (selectedTab) {
-                        0 -> ClientInfoTab(client)
+                        0 -> ClientInfoTab(client, context)
                         1 -> ClientTicketsTab(id, navController)
                         2 -> ClientContactsTab(client.contacts, context)
                         3 -> ClientAssetsTab(id, navController)
@@ -108,35 +99,39 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
 }
 
 @Composable
-private fun ClientInfoTab(client: ClientDetail) {
+private fun ClientInfoTab(client: ClientDetail, context: android.content.Context) {
+    val dial = client.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+        { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
+    }
+    val browse = client.website?.takeIf { it.isNotBlank() }?.let { site ->
+        { com.foleyit.itflow.ui.util.openWebUrl(context, site); Unit }
+    }
+    val address = listOf(
+        client.address.orEmpty(),
+        listOfNotNull(client.city, client.state).filter { it.isNotBlank() }.joinToString(", "),
+        client.zip.orEmpty(),
+    ).filter { it.isNotBlank() }.joinToString(", ")
+    val rows = listOfNotNull(
+        client.phone?.takeIf { it.isNotBlank() }?.let { KeyValue("Phone", it, onClick = dial) },
+        client.website?.takeIf { it.isNotBlank() }?.let { KeyValue("Website", it, onClick = browse) },
+        address.takeIf { it.isNotBlank() }?.let { KeyValue("Address", it) },
+    )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (client.address != null || client.phone != null) {
+        if (dial != null || browse != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Contact Info", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(8.dp))
-                        client.address?.let { InfoRow(Icons.Outlined.LocationOn, it) }
-                        if (!client.city.isNullOrBlank())
-                            InfoRow(Icons.Outlined.Place, "${client.city}, ${client.state ?: ""} ${client.zip ?: ""}")
-                        client.phone?.let { InfoRow(Icons.Outlined.Phone, it) }
-                        client.website?.let { InfoRow(Icons.Outlined.Language, it) }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (dial != null) ActionTile(Icons.Outlined.Phone, "Call", dial, Modifier.weight(1f))
+                    if (browse != null) ActionTile(Icons.Outlined.Language, "Website", browse, Modifier.weight(1f))
                 }
             }
         }
+        if (rows.isNotEmpty()) {
+            item { Text("Contact Info", style = MaterialTheme.typography.titleMedium) }
+            item { KeyValueCard(rows) }
+        }
         if (!client.notes.isNullOrBlank()) {
-            item {
-                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Notes", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(8.dp))
-                        Text(client.notes)
-                    }
-                }
-            }
+            item { Text("Notes", style = MaterialTheme.typography.titleMedium) }
+            item { RivetCard { Text(client.notes) } }
         }
     }
 }
@@ -164,20 +159,13 @@ private fun ClientTicketsTab(clientId: Int, navController: NavController) {
 
 @Composable
 private fun TicketRow(t: TicketSummary, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick, shape = MaterialTheme.shapes.large) {
-        ListItem(
-            headlineContent = { Text(t.subject, maxLines = 1) },
-            supportingContent = { Text("#${t.number} · ${t.status ?: ""}") },
-            trailingContent = {
-                Column(horizontalAlignment = Alignment.End) {
-                    if (t.resolvedAt != null) {
-                        Icon(Icons.Outlined.CheckCircle, null, Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        )
-    }
+    RivetListCard(
+        title = t.subject,
+        lines = listOfNotNull(t.status),
+        tone = if (t.resolvedAt != null) Tone.Green else toneForPriority(t.priority),
+        badge = { Text("${t.number}") },
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -185,28 +173,25 @@ private fun ClientContactsTab(contacts: List<Contact>, context: android.content.
     if (contacts.isEmpty()) { EmptyScreen("No contacts", Icons.Outlined.People); return }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(contacts) { c ->
-            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                ListItem(
-                    headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
-                    supportingContent = {
-                        Column {
-                            c.title?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                            c.email?.takeIf { it.isNotBlank() }?.let { email ->
-                                Text(email, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.clickable {
-                                        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")))
-                                    })
+            RivetListCard(
+                title = c.name,
+                lines = listOfNotNull(c.title, c.phone),
+                badge = { Text(initialOf(c.name)) },
+                trailing = {
+                    Row {
+                        c.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                            IconButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }) {
+                                Icon(Icons.Outlined.Phone, "Call")
                             }
                         }
-                    },
-                    trailingContent = c.phone?.takeIf { it.isNotBlank() }?.let { phone -> {
-                        IconButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }) {
-                            Icon(Icons.Outlined.Phone, "Call")
+                        c.email?.takeIf { it.isNotBlank() }?.let { email ->
+                            IconButton(onClick = { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email"))) }) {
+                                Icon(Icons.Outlined.Email, "Email")
+                            }
                         }
-                    }}
-                )
-            }
+                    }
+                },
+            )
         }
     }
 }
@@ -225,19 +210,14 @@ private fun ClientAssetsTab(clientId: Int, navController: NavController) {
             if (assets.isEmpty()) { EmptyScreen("No assets", Icons.Outlined.Devices); return }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(assets) { a ->
-                    Card(modifier = Modifier.fillMaxWidth(), onClick = { navController.navigate(Screen.AssetDetail.go(a.id)) }, shape = MaterialTheme.shapes.large) {
-                        ListItem(
-                            headlineContent = { Text(a.name, fontWeight = FontWeight.Medium) },
-                            supportingContent = { Text(listOfNotNull(a.make, a.model).joinToString(" ")) },
-                            trailingContent = {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    a.type?.let { Text(it, style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.outline) }
-                                    Icon(Icons.Outlined.ChevronRight, null)
-                                }
-                            }
-                        )
-                    }
+                    RivetListCard(
+                        title = a.name,
+                        lines = listOf(listOfNotNull(a.type, listOfNotNull(a.make, a.model).joinToString(" "))
+                            .filter { it.isNotBlank() }.joinToString(" · ")),
+                        tone = Tone.Green,
+                        badge = { Icon(assetTypeIcon(a.type), null) },
+                        onClick = { navController.navigate(Screen.AssetDetail.go(a.id)) },
+                    )
                 }
             }
         }
@@ -258,29 +238,22 @@ private fun ClientLocationsTab(clientId: Int, context: android.content.Context) 
             if (locs.isEmpty()) { EmptyScreen("No locations", Icons.Outlined.LocationOn); return }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(locs) { loc ->
-                    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(loc.name ?: "Location", fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                if (loc.primary) Surface(color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = MaterialTheme.shapes.extraSmall) {
-                                    Text("Primary", Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    RivetListCard(
+                        title = loc.name ?: "Location",
+                        lines = listOf(
+                            loc.address.orEmpty(),
+                            listOfNotNull(loc.city, loc.state, loc.zip).filter { it.isNotBlank() }.joinToString(", "),
+                        ),
+                        badge = { Icon(Icons.Outlined.Business, null) },
+                        trailing = { if (loc.primary) RivetPill("Primary", Tone.Blue) },
+                        below = loc.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                            {
+                                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }) {
+                                    Icon(Icons.Outlined.Phone, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(phone)
                                 }
                             }
-                            loc.address?.let { Spacer(Modifier.height(4.dp)); Text(it, style = MaterialTheme.typography.bodySmall) }
-                            if (!loc.city.isNullOrBlank()) Text("${loc.city}, ${loc.state ?: ""} ${loc.zip ?: ""}",
-                                style = MaterialTheme.typography.bodySmall)
-                            loc.phone?.let {
-                                Spacer(Modifier.height(4.dp))
-                                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) },
-                                    contentPadding = PaddingValues(0.dp)) {
-                                    Icon(Icons.Outlined.Phone, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text(it)
-                                }
-                            }
-                        }
-                    }
+                        },
+                    )
                 }
             }
         }
@@ -345,15 +318,12 @@ private fun ClientCredentialsTab(clientId: Int, navController: NavController) {
             if (creds.isEmpty()) { EmptyScreen("No credentials", Icons.Outlined.Lock); return }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(creds) { c ->
-                    Card(modifier = Modifier.fillMaxWidth(), onClick = { navController.navigate(Screen.CredDetail.go(c.id)) }, shape = MaterialTheme.shapes.large) {
-                        ListItem(
-                            headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
-                            supportingContent = c.uri?.takeIf { it.isNotBlank() }?.let { uri -> { Text(uri, maxLines = 1) } },
-                            leadingContent = { Icon(Icons.Outlined.Lock, null,
-                                tint = MaterialTheme.colorScheme.primary) },
-                            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-                        )
-                    }
+                    RivetListCard(
+                        title = c.name,
+                        lines = listOfNotNull(c.uri),
+                        badge = { Icon(Icons.Outlined.Lock, null) },
+                        onClick = { navController.navigate(Screen.CredDetail.go(c.id)) },
+                    )
                 }
             }
         }
@@ -374,18 +344,12 @@ private fun ClientContractsTab(clientId: Int, navController: NavController) {
             if (contracts.isEmpty()) { EmptyScreen("No contracts", Icons.Outlined.Description); return }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(contracts) { c ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                        onClick = { navController.navigate(Screen.ContractDetail.go(c.id)) }
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(c.name ?: "", fontWeight = FontWeight.Medium) },
-                            supportingContent = { Text("${c.type ?: ""} · ${c.status ?: ""}") },
-                            leadingContent = { Icon(Icons.Outlined.Description, null,
-                                tint = MaterialTheme.colorScheme.primary) },
-                            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-                        )
-                    }
+                    RivetListCard(
+                        title = c.name ?: "",
+                        lines = listOf(listOfNotNull(c.type, c.status).filter { it.isNotBlank() }.joinToString(" · ")),
+                        badge = { Icon(Icons.Outlined.Description, null) },
+                        onClick = { navController.navigate(Screen.ContractDetail.go(c.id)) },
+                    )
                 }
             }
         }
@@ -406,36 +370,15 @@ private fun ClientFilesTab(clientId: Int, navController: NavController) {
             if (files.isEmpty()) { EmptyScreen("No signed forms yet", Icons.Outlined.Description); return }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(files) { f ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
+                    RivetListCard(
+                        title = "Outtake Form · #${f.ticketNumber}",
+                        lines = listOfNotNull(f.ticketSubject, "Signed by ${f.signedName ?: "?"}"),
+                        tone = Tone.Green,
+                        badge = { Icon(Icons.Outlined.Draw, null) },
                         onClick = { navController.navigate(Screen.OuttakeSign.go(f.id)) },
-                        shape = MaterialTheme.shapes.large
-                    ) {
-                        ListItem(
-                            headlineContent = { Text("Outtake Form · #${f.ticketNumber}", fontWeight = FontWeight.Medium) },
-                            supportingContent = {
-                                Column {
-                                    f.ticketSubject?.let { Text(it, maxLines = 1) }
-                                    Text("Signed by ${f.signedName ?: "?"}", style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.outline)
-                                }
-                            },
-                            leadingContent = { Icon(Icons.Outlined.Draw, null,
-                                tint = MaterialTheme.colorScheme.primary) },
-                            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-                        )
-                    }
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
-    Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

@@ -6,7 +6,7 @@ data class ArticleFile(val name: String, val url: String?)
 /** CSS colors, as `#RRGGBB`, taken from the app theme. */
 data class ArticleColors(
     val text: String, val background: String, val muted: String,
-    val link: String, val line: String, val fill: String,
+    val link: String, val line: String, val fill: String, val card: String,
 )
 
 private fun escapeHtml(s: String): String =
@@ -28,8 +28,9 @@ fun articleDocument(
     return """<html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-body { margin: 0; padding: 4px 18px 40px; background: ${colors.background}; color: ${colors.text};
+body { margin: 0; padding: 14px 14px 40px; background: ${colors.background}; color: ${colors.text};
        font: 16px/1.6 Roboto, sans-serif; overflow-wrap: anywhere; }
+.article { background: ${colors.card}; border-radius: 18px; padding: 16px 16px 4px; margin: 0 0 14px; }
 h1.title { font-size: 1.5em; line-height: 1.25; margin: 0 0 .25em; }
 .meta { color: ${colors.muted}; font-size: .85em; margin: 0 0 1.25em; }
 h1, h2, h3, h4 { line-height: 1.25; margin: 1.4em 0 .5em; }
@@ -48,9 +49,11 @@ th { background: ${colors.fill}; }
 h2.files { font-size: 1em; margin-top: 2em; }
 .file { display: block; padding: 14px; margin: 0 0 8px; border: 1px solid ${colors.line}; border-radius: 12px; text-decoration: none; }
 </style></head><body>
+<div class="article">
 <h1 class="title">${escapeHtml(title)}</h1>
 <p class="meta">${escapeHtml(details)}</p>
 $body
+</div>
 $attachments
 </body></html>"""
 }
