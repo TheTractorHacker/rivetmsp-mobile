@@ -231,7 +231,7 @@ def raise_ticket_from_asset():
     wait("^SMOKE-PC$")
     type_into(wait(field=True)[0], "Smoke")
     hide_keyboard()
-    tap(max(wait("^Create Ticket$"), key=lambda n: n[2]), 6)
+    tap(max(wait("^Create Ticket$"), key=lambda n: n[3]), 6)  # the button, below the screen title
     wait("Smoke raised ticket")
     # The field names the server reads: a shrinker renaming them would send something else.
     if not RAISED or RAISED[-1].get("asset_id") != 1 or "subject" not in RAISED[-1]:
