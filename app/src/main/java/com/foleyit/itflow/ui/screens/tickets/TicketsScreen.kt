@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.components.PrimaryButton
+import com.foleyit.itflow.ui.components.rivetChipColors
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
@@ -250,7 +252,7 @@ LazyColumn(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Filters", style = MaterialTheme.typography.titleMedium)
+                    Text("Filters", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = {
                         priorityFilter = null
                         onsiteFilter = null
@@ -271,6 +273,7 @@ LazyColumn(
                     listOf(null to "All", "critical" to "Critical", "high" to "High",
                            "medium" to "Medium", "low" to "Low").forEach { (value, label) ->
                         FilterChip(
+                            colors = rivetChipColors(), shape = CircleShape,
                             selected = priorityFilter == value,
                             onClick = { priorityFilter = if (priorityFilter == value && value != null) null else value },
                             label = { Text(label) }
@@ -287,12 +290,14 @@ LazyColumn(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
+                            colors = rivetChipColors(), shape = CircleShape,
                         selected = onsiteFilter == 1,
                         onClick = { onsiteFilter = if (onsiteFilter == 1) null else 1 },
                         label = { Text("On-Site") },
                         leadingIcon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(14.dp)) }
                     )
                     FilterChip(
+                            colors = rivetChipColors(), shape = CircleShape,
                         selected = onsiteFilter == 0,
                         onClick = { onsiteFilter = if (onsiteFilter == 0) null else 0 },
                         label = { Text("Remote") },
@@ -311,6 +316,7 @@ LazyColumn(
                     ) {
                         categories.forEach { cat ->
                             FilterChip(
+                            colors = rivetChipColors(), shape = CircleShape,
                                 selected = categoryFilter == cat.id,
                                 onClick = { categoryFilter = if (categoryFilter == cat.id) null else cat.id },
                                 label = { Text(cat.name) },
@@ -327,12 +333,7 @@ LazyColumn(
                 }
 
                 Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = { showFilterSheet = false },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Done")
-                }
+                PrimaryButton("Done", { showFilterSheet = false }, Modifier.fillMaxWidth())
             }
         }
     }

@@ -59,13 +59,16 @@ fun RivetChip(label: String, selected: Boolean, onClick: () -> Unit, icon: Image
         label = { Text(label) },
         leadingIcon = if (icon == null) null else ({ Icon(icon, null, Modifier.size(16.dp)) }),
         shape = CircleShape,
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.brand.header,
-            selectedLabelColor = MaterialTheme.brand.onHeader,
-            selectedLeadingIconColor = MaterialTheme.brand.onHeader,
-        ),
+        colors = rivetChipColors(),
     )
 }
+
+@Composable
+fun rivetChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.brand.header,
+    selectedLabelColor = MaterialTheme.brand.onHeader,
+    selectedLeadingIconColor = MaterialTheme.brand.onHeader,
+)
 
 @Preview
 @Composable
