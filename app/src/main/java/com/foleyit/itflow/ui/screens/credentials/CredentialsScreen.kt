@@ -53,16 +53,8 @@ fun CredentialsScreen(navController: NavController) {
 
     if (!authenticated) {
         Scaffold(topBar = { RivetHeader(title = "Credentials", onBack = { navController.popBackStack() }) }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.Fingerprint, null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(24.dp))
-                    Text("Authentication Required", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Verify your identity to view credentials", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(24.dp))
-                    Button(onClick = ::authenticate) { Icon(Icons.Outlined.Fingerprint, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Authenticate") }
-                }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                LockedCard("Verify your identity to view credentials", ::authenticate)
             }
         }
         return
@@ -72,20 +64,12 @@ fun CredentialsScreen(navController: NavController) {
         ApiClient.service().getCredentials(search = q, page = page)
     }
 
-    Scaffold(topBar = { RivetHeader(title = "Credentials", onBack = { navController.popBackStack() }) }) { padding ->
+    Scaffold(topBar = {
+        RivetHeader("Credentials", onBack = { navController.popBackStack() }) {
+            HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search credentials…")
+        }
+    }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it; list.onSearchChanged(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text("Search credentials…") },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = {
-                    if (search.isNotEmpty()) IconButton(onClick = { search = ""; list.onSearchChanged("") }) { Icon(Icons.Outlined.Clear, "Clear search") }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-            )
             val ls = list.state
             when {
                 ls.isRefreshing -> LoadingScreen()
@@ -95,18 +79,12 @@ fun CredentialsScreen(navController: NavController) {
                     PullToRefreshList(list) {
 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(ls.items, key = { it.id }) { c ->
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = { navController.navigate(Screen.CredDetail.go(c.id)) }) {
-                                ListItem(
-                                    headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
-                                    supportingContent = c.uri?.takeIf { it.isNotBlank() }?.let { uri -> { Text(uri, maxLines = 1) } },
-                                    leadingContent = {
-                                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
-                                            Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp)) }
-                                        }
-                                    },
-                                    trailingContent = { Column(horizontalAlignment = Alignment.End) { Text(c.client ?: "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline); Icon(Icons.Outlined.ChevronRight, null) } }
-                                )
-                            }
+                            RivetListCard(
+                                title = c.name,
+                                lines = listOfNotNull(c.client, c.uri),
+                                badge = { Icon(Icons.Outlined.Lock, null) },
+                                onClick = { navController.navigate(Screen.CredDetail.go(c.id)) },
+                            )
                         }
                         if (ls.hasMore) {
                             item(key = "load_more") { LoadMoreRow(ls.isLoadingMore, list::loadMore) }

@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.clients
 
+import com.foleyit.itflow.ui.components.LockedCard
 import com.foleyit.itflow.ui.screens.assets.assetTypeIcon
 import com.foleyit.itflow.ui.components.toneForPriority
 import com.foleyit.itflow.ui.components.ActionTile
@@ -271,18 +272,9 @@ private fun ClientCredentialsTab(clientId: Int, navController: NavController) {
 
     // Biometric gate — must pass before fetching or showing any credentials
     if (!biometricPassed) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.Fingerprint, null, modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(16.dp))
-                Text("Authentication required to view credentials",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = {
-                    val activity = localActivity as? androidx.fragment.app.FragmentActivity ?: return@Button
-                    val crypto = try { BiometricCrypto.cryptoObject() } catch (_: Exception) { return@Button }
+        LockedCard("Verify your identity to view credentials", onAuthenticate = unlock@{
+                    val activity = localActivity as? androidx.fragment.app.FragmentActivity ?: return@unlock
+                    val crypto = try { BiometricCrypto.cryptoObject() } catch (_: Exception) { return@unlock }
                     val executor = androidx.core.content.ContextCompat.getMainExecutor(context)
                     val prompt = androidx.biometric.BiometricPrompt(activity, executor,
                         object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
@@ -300,13 +292,7 @@ private fun ClientCredentialsTab(clientId: Int, navController: NavController) {
                         .setNegativeButtonText("Cancel")
                         .build(),
                         crypto)
-                }) {
-                    Icon(Icons.Outlined.Fingerprint, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Authenticate")
-                }
-            }
-        }
+        })
         return
     }
     // Only reaches here after biometric success

@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.projects
 
+import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.HeaderSearchField
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -78,48 +79,23 @@ LazyColumn(
 
 @Composable
 private fun ProjectCard(p: ProjectSummary, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        Column {
-            ListItem(
-                leadingContent = {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.AccountTree, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                    }
-                },
-                headlineContent = { Text(p.name, fontWeight = FontWeight.Medium) },
-                supportingContent = {
-                    Text(listOfNotNull("${p.prefix ?: ""}${p.number}", p.client).joinToString(" • "))
-                },
-                trailingContent = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (!p.dueAt.isNullOrBlank()) {
-                            Text("Due ${fmtDate(p.dueAt)}", style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline)
-                        }
-                        Icon(Icons.Outlined.ChevronRight, null)
-                    }
-                }
+    RivetListCard(
+        title = p.name,
+        lines = listOf(
+            p.client.orEmpty(),
+            listOfNotNull(
+                p.dueAt?.takeIf { it.isNotBlank() }?.let { "Due ${fmtDate(it)}" },
+                if (p.taskCount > 0) "${p.taskCompletedCount}/${p.taskCount} tasks" else null,
+            ).joinToString(" · "),
+        ),
+        badge = { Text("${p.prefix ?: ""}${p.number}") },
+        onClick = onClick,
+        below = if (p.taskCount <= 0) null else ({
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { p.taskCompletedCount.toFloat() / p.taskCount.toFloat() },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.extraLarge),
             )
-            if (p.taskCount > 0) {
-                val progress = p.taskCompletedCount.toFloat() / p.taskCount.toFloat()
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(MaterialTheme.shapes.extraLarge)
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "${p.taskCompletedCount}/${p.taskCount} tasks",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-        }
-    }
+        }),
+    )
 }

@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.contracts
 
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.HeaderSearchField
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -75,42 +78,18 @@ LazyColumn(
 
 @Composable
 private fun ContractCard(c: ContractSummary, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        ListItem(
-            leadingContent = {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Description, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
-            },
-            headlineContent = { Text(c.name, fontWeight = FontWeight.Medium) },
-            supportingContent = {
-                Text(listOfNotNull(c.type, c.client).joinToString(" • "))
-            },
-            trailingContent = {
-                Column(horizontalAlignment = Alignment.End) {
-                    when {
-                        c.isExpired -> Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.small) {
-                            Text("Expired", modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
-                        }
-                        c.isDueSoon -> Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
-                            Text("Due Soon", modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                        }
-                        !c.renewalDate.isNullOrBlank() -> Text(
-                            "Renews ${fmtDate(c.renewalDate)}", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Icon(Icons.Outlined.ChevronRight, null)
-                }
-            }
-        )
-    }
+    RivetListCard(
+        title = c.name,
+        lines = listOf(
+            listOfNotNull(c.type, c.client).joinToString(" · "),
+            c.renewalDate?.takeIf { it.isNotBlank() }?.let { "Renews ${fmtDate(it)}" }.orEmpty(),
+        ),
+        badge = { Icon(Icons.Outlined.Description, null) },
+        onClick = onClick,
+        trailing = when {
+            c.isExpired -> ({ RivetPill("Expired", Tone.Red) })
+            c.isDueSoon -> ({ RivetPill("Due Soon", Tone.Amber) })
+            else -> null
+        },
+    )
 }

@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.contracts
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -49,7 +53,23 @@ fun ContractDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = contract?.name ?: "Contract", onBack = { navController.popBackStack() })
+            RivetHeader(
+                "Contract",
+                onBack = { navController.popBackStack() },
+                content = if (contract == null) null else ({
+                    Text(contract.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        listOfNotNull(contract.client, contract.type).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.brand.headerMuted,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        contract.status?.takeIf { it.isNotBlank() }?.let { RivetPill(it, Tone.Green) }
+                        if (contract.isExpired) RivetPill("Expired", Tone.Red)
+                        else if (contract.isDueSoon) RivetPill("Due Soon", Tone.Amber)
+                    }
+                }),
+            )
         }
     ) { padding ->
         when {
@@ -64,41 +84,6 @@ fun ContractDetailScreen(id: Int, navController: NavController) {
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Header
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(c.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    listOfNotNull(c.type, c.client).joinToString(" • "),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (!c.status.isNullOrBlank()) {
-                                        Surface(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), shape = MaterialTheme.shapes.small) {
-                                            Text(c.status, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                        }
-                                    }
-                                    if (c.isExpired) {
-                                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.small) {
-                                            Text("Expired", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onErrorContainer)
-                                        }
-                                    } else if (c.isDueSoon) {
-                                        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
-                                            Text("Due Soon", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     // Details
                     item {
                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
@@ -221,18 +206,17 @@ private fun AllowanceRow(label: String, period: ContractAllowancePeriod) {
 
 @Composable
 private fun DocumentRow(doc: ContractDocument, context: Context) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        ListItem(
-            leadingContent = { Icon(Icons.Outlined.AttachFile, null, tint = MaterialTheme.colorScheme.outline) },
-            headlineContent = { Text(doc.name, fontWeight = FontWeight.Medium) },
-            supportingContent = { Text(fmtDate(doc.uploadedAt), style = MaterialTheme.typography.labelSmall) },
-            trailingContent = {
-                IconButton(onClick = { openContractDocument(context, doc.url) }) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Open")
-                }
+    RivetListCard(
+        title = doc.name,
+        lines = listOf(fmtDate(doc.uploadedAt)),
+        tone = Tone.Red,
+        badge = { Icon(Icons.Outlined.AttachFile, null) },
+        trailing = {
+            IconButton(onClick = { openContractDocument(context, doc.url) }) {
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Open")
             }
-        )
-    }
+        },
+    )
 }
 
 /** Restricted to http(s) only, matching the same defense-in-depth convention as KB attachment links. */

@@ -1,5 +1,10 @@
 package com.foleyit.itflow.ui.screens.projects
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.RivetListCard
+import com.foleyit.itflow.ui.components.RivetCard
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -87,7 +92,26 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = project?.let { "${it.prefix ?: ""}${it.number}" } ?: "Project", onBack = { navController.popBackStack() })
+            RivetHeader(
+                "Project",
+                onBack = { navController.popBackStack() },
+                content = if (project == null) null else ({
+                    Text(
+                        "${project.prefix ?: ""}${project.number} · ${project.name}",
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        listOfNotNull(project.client, project.manager?.let { "Managed by $it" }).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.brand.headerMuted,
+                    )
+                    when {
+                        project.archivedAt != null -> RivetPill("Archived", Tone.Gray)
+                        project.completedAt != null -> RivetPill("Completed", Tone.Green)
+                        else -> RivetPill("Open", Tone.Blue)
+                    }
+                }),
+            )
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
@@ -106,36 +130,6 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Header
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(p.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    listOfNotNull(p.client, p.manager?.let { "Managed by $it" }).joinToString(" • "),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                val statusLabel = when {
-                                    p.archivedAt != null -> "Archived"
-                                    p.completedAt != null -> "Completed"
-                                    else -> "Open"
-                                }
-                                val statusColor = when {
-                                    p.archivedAt != null -> MaterialTheme.colorScheme.outline
-                                    p.completedAt != null -> MaterialTheme.colorScheme.tertiary
-                                    else -> MaterialTheme.colorScheme.primary
-                                }
-                                Surface(color = statusColor.copy(alpha = 0.15f), shape = MaterialTheme.shapes.small) {
-                                    Text(statusLabel, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        style = MaterialTheme.typography.labelMedium, color = statusColor)
-                                }
-                            }
-                        }
-                    }
-
                     // Dates / planning
                     item {
                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
@@ -254,56 +248,47 @@ private fun CompletionIcon(completed: Boolean, pending: Boolean) {
 @Composable
 private fun MilestoneRow(m: ProjectMilestone, pending: Boolean, onToggle: () -> Unit) {
     val completed = m.status == "completed" || m.completedAt != null
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onToggle, enabled = !pending) {
-        ListItem(
-            leadingContent = { CompletionIcon(completed, pending) },
-            headlineContent = {
+    RivetCard(onClick = if (pending) null else onToggle) {
+        Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            CompletionIcon(completed, pending)
+            Spacer(Modifier.width(12.dp))
+            Column {
                 Text(m.name, textDecoration = if (completed) TextDecoration.LineThrough else null)
-            },
-            supportingContent = if (!m.dueAt.isNullOrBlank()) {
-                { Text("Due ${fmtDate(m.dueAt)}", style = MaterialTheme.typography.labelSmall) }
-            } else null
-        )
+                if (!m.dueAt.isNullOrBlank()) Text("Due ${fmtDate(m.dueAt)}", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
 @Composable
 private fun TaskRow(t: ProjectTask, pending: Boolean, onToggle: () -> Unit) {
     val completed = t.completedAt != null
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onToggle, enabled = !pending) {
-        ListItem(
-            leadingContent = { CompletionIcon(completed, pending) },
-            headlineContent = {
+    RivetCard(onClick = if (pending) null else onToggle) {
+        Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            CompletionIcon(completed, pending)
+            Spacer(Modifier.width(12.dp))
+            Column {
                 Text(t.name, textDecoration = if (completed) TextDecoration.LineThrough else null)
-            },
-            supportingContent = {
                 val parts = listOfNotNull(
                     t.assignedTo,
                     t.dueAt?.let { "Due ${fmtDate(it)}" },
                     t.ticketNumber?.let { "Ticket $it" }
                 )
-                if (parts.isNotEmpty()) Text(parts.joinToString(" • "), style = MaterialTheme.typography.labelSmall)
+                if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        )
+        }
     }
 }
 
 @Composable
 private fun TicketRow(t: ProjectTicket, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        ListItem(
-            leadingContent = {
-                val color = parseHexColor(t.statusColor) ?: MaterialTheme.colorScheme.outline
-                Box(
-                    Modifier.size(10.dp).clip(MaterialTheme.shapes.extraLarge)
-                        .background(color)
-                )
-            },
-            headlineContent = { Text(t.subject, fontWeight = FontWeight.Medium) },
-            supportingContent = {
-                Text(listOfNotNull(t.number, t.status).joinToString(" • "), style = MaterialTheme.typography.labelSmall)
-            },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) }
-        )
-    }
+    val color = parseHexColor(t.statusColor) ?: MaterialTheme.colorScheme.outline
+    RivetListCard(
+        title = t.subject,
+        lines = listOf(listOfNotNull(t.number, t.status).joinToString(" · ")),
+        badge = { Box(Modifier.size(12.dp).clip(MaterialTheme.shapes.extraLarge).background(color)) },
+        onClick = onClick,
+    )
 }

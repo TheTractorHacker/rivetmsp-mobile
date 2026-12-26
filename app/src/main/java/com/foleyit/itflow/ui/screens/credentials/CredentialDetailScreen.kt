@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.credentials
 
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.SecondaryButton
+import com.foleyit.itflow.ui.components.LockedCard
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.Intent
 import android.net.Uri
@@ -184,26 +187,8 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                 RivetHeader(title = "Credential", onBack = { navController.popBackStack() })
             }
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.Fingerprint, null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(24.dp))
-                    Text("Authentication Required", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Verify your identity to view this credential", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(24.dp))
-                    authError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 24.dp))
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    Button(onClick = ::authenticate) {
-                        Icon(Icons.Outlined.Fingerprint, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Authenticate")
-                    }
-                }
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                LockedCard("Verify your identity to view this credential", ::authenticate, authError)
             }
         }
         return
@@ -211,7 +196,17 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = state?.getOrNull()?.name ?: "Credential", onBack = { navController.popBackStack() })
+            val cred = state?.getOrNull()
+            RivetHeader(
+                "Credential",
+                onBack = { navController.popBackStack() },
+                content = if (cred == null) null else ({
+                    Text(cred.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    cred.client?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                    }
+                }),
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHost) }
     ) { padding ->
@@ -224,17 +219,6 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                     item {
                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                             Column(Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(48.dp)) {
-                                        Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Column {
-                                        Text(c.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                        c.client?.takeIf { it.isNotBlank() }?.let { Text(it, color = MaterialTheme.colorScheme.outline) }
-                                    }
-                                }
-                                HorizontalDivider(Modifier.padding(vertical = 16.dp))
                                 c.username?.takeIf { it.isNotBlank() }?.let { CredField("Username", it, Icons.Outlined.Person, onCopy = { copy(it, "Username") }) }
                                 c.password?.takeIf { it.isNotBlank() }?.let { pwd ->
                                     CredField(
@@ -242,7 +226,7 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                                         if (showPassword) pwd else "••••••••••",
                                         Icons.Outlined.Lock,
                                         onCopy = { copy(pwd, "Password", sensitive = true) },
-                                        trailingIcon = { IconButton(onClick = { showPassword = !showPassword }, modifier = Modifier.size(32.dp)) { Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (showPassword) "Hide password" else "Show password", Modifier.size(18.dp)) } }
+                                        trailingIcon = { IconButton(onClick = { showPassword = !showPassword }) { Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (showPassword) "Hide password" else "Show password", Modifier.size(18.dp)) } }
                                     )
                                 }
                                 c.uri?.takeIf { it.isNotBlank() }?.let { url ->
@@ -257,8 +241,7 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                         var genResult by remember { mutableStateOf("") }
                         Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("Generate Password", style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Generate Password", style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Slider(value = genLen, onValueChange = { genLen = it },
@@ -285,12 +268,8 @@ fun CredentialDetailScreen(id: Int, navController: NavController) {
                                     }
                                     Spacer(Modifier.height(8.dp))
                                 }
-                                Button(onClick = { genResult = generatePassword(genLen.toInt()) },
-                                    modifier = Modifier.fillMaxWidth()) {
-                                    Icon(Icons.Outlined.Refresh, null, Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Generate")
-                                }
+                                SecondaryButton("Generate", { genResult = generatePassword(genLen.toInt()) },
+                                    Modifier.fillMaxWidth(), Icons.Outlined.Refresh)
                             }
                         }
                     }
@@ -324,7 +303,7 @@ private fun CredField(label: String, value: String, icon: androidx.compose.ui.gr
                 Surface(color = androidx.compose.ui.graphics.Color.Transparent, onClick = { onTap?.invoke() }, enabled = onTap != null) { Text(value, style = MaterialTheme.typography.bodyMedium) }
             }
             trailingIcon?.invoke()
-            onCopy?.let { IconButton(onClick = it, modifier = Modifier.size(32.dp)) { Icon(Icons.Outlined.ContentCopy, "Copy", Modifier.size(18.dp)) } }
+            onCopy?.let { IconButton(onClick = it) { Icon(Icons.Outlined.ContentCopy, "Copy", Modifier.size(18.dp)) } }
         }
     }
 }
