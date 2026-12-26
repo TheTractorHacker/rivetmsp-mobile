@@ -1,5 +1,10 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetBadge
+import com.foleyit.itflow.ui.components.RivetPill
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
 import com.foleyit.itflow.ui.components.RivetCard
 import com.foleyit.itflow.ui.components.RivetChip
 import com.foleyit.itflow.ui.theme.brand
@@ -268,79 +273,47 @@ internal fun ReplyCard(reply: TicketReply, ticketId: Int, onDeleted: () -> Unit,
     }
 
     RivetCard {
-        Column(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(32.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(reply.by?.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(reply.by ?: "", style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold)
-                    Text(fmtDate(reply.createdAt), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = { showDeleteDialog = true }) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete",
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            // Badges wrap below the name so large text does not squeeze them.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ReplyBadge(
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                RivetPill(
+                    if (kind == ReplyKind.TO_CLIENT) "Public reply" else kind.label,
                     when (kind) {
-                        ReplyKind.INTERNAL_NOTE -> Icons.Outlined.Lock
-                        ReplyKind.TO_CLIENT -> Icons.Outlined.Forum
-                        ReplyKind.FROM_CLIENT -> Icons.Outlined.PersonOutline
-                        ReplyKind.SYSTEM -> Icons.Outlined.Settings
+                        ReplyKind.INTERNAL_NOTE -> Tone.Amber
+                        ReplyKind.TO_CLIENT -> Tone.Blue
+                        ReplyKind.FROM_CLIENT -> Tone.Green
+                        ReplyKind.SYSTEM -> Tone.Gray
                     },
-                    kind.label,
-                    if (isNote) MaterialTheme.colorScheme.tertiaryContainer
-                    else MaterialTheme.colorScheme.secondaryContainer,
-                    if (isNote) MaterialTheme.colorScheme.onTertiaryContainer
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
                 )
-                reply.onsite?.let { onSite ->
-                    ReplyBadge(
-                        if (onSite) Icons.Outlined.LocationOn else Icons.Outlined.Wifi,
-                        if (onSite) "On-Site" else "Remote",
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                reply.timeWorked?.takeIf { it.isNotBlank() && it != "00:00:00" }?.let {
-                    ReplyBadge(Icons.Outlined.Timer, it,
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.onPrimaryContainer)
-                }
+                val meta = replyMeta(reply.by, fmtDate(reply.createdAt), reply.timeWorked, reply.onsite)
+                Text(meta, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.height(10.dp))
-            Text(stripHtml(reply.body))
+            IconButton(onClick = { showDeleteDialog = true }) {
+                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete",
+                    modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+            }
         }
+        Spacer(Modifier.height(8.dp))
+        Text(stripHtml(reply.body))
     }
 }
 
+internal fun replyMeta(by: String?, date: String, timeWorked: String?, onsite: Boolean?): String =
+    listOfNotNull(
+        by, date, timeWorked?.takeIf { it != "00:00:00" },
+        onsite?.let { if (it) "On-site" else "Remote" },
+    ).filter { it.isNotBlank() }.joinToString(" · ")
+
+/** A section title on the page, with an optional "+ Add" on the right. */
 @Composable
-internal fun ReplyBadge(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    container: androidx.compose.ui.graphics.Color,
-    content: androidx.compose.ui.graphics.Color,
-) {
-    Surface(color = container, shape = MaterialTheme.shapes.extraSmall) {
-        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(12.dp), tint = content)
-            Spacer(Modifier.width(3.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = content)
+internal fun SectionHeading(title: String, actionDescription: String? = null, open: Boolean = false, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f))
+        onAction?.let { action ->
+            TextButton(onClick = action, modifier = Modifier.semantics {
+                actionDescription?.let { contentDescription = if (open) "Close" else it }
+            }) { Text(if (open) "Close" else "+ Add") }
         }
     }
 }
@@ -349,34 +322,13 @@ internal fun ReplyBadge(
 internal fun ChargesCard(cr: ChargesResponse?, onSaveCharge: ((name: String, desc: String, qty: Double, price: Double) -> Unit)? = null) {
     val currency = NumberFormat.getCurrencyInstance(Locale.US)
     var expanded by rememberSaveable { mutableStateOf(false) }
-    RivetCard {
-        Column {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("Charges", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (cr != null && cr.charges.isNotEmpty()) {
-                        Text(currency.format(cr.total), fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    onSaveCharge?.let {
-                        FilledTonalIconButton(onClick = { expanded = !expanded }, modifier = Modifier.size(32.dp)) {
-                            Icon(
-                                if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
-                                if (expanded) "Close" else "Add Charge",
-                                Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-            }
+    Column {
+        SectionHeading("Charges", "Add Charge", expanded, onSaveCharge?.let { { expanded = !expanded } })
+        RivetCard {
             if (cr == null || cr.charges.isEmpty()) {
-                Spacer(Modifier.height(8.dp))
                 Text("No charges on this ticket.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline)
             } else {
-                Spacer(Modifier.height(12.dp))
                 cr.charges.forEachIndexed { i, charge ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -401,7 +353,12 @@ internal fun ChargesCard(cr: ChargesResponse?, onSaveCharge: ((name: String, des
                             }
                         }
                     }
-                    if (i < cr.charges.size - 1) HorizontalDivider()
+                    HorizontalDivider()
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Total", fontWeight = FontWeight.Medium)
+                    Text(currency.format(cr.total), fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary)
                 }
             }
             if (onSaveCharge != null) {
@@ -436,54 +393,21 @@ internal fun WorksheetsCard(
     onDeleteOuttake: ((Int) -> Unit)? = null,
     onToggleWorksheetComplete: ((Int, Boolean) -> Unit)? = null
 ) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeading("Worksheets", "Add Worksheet", onAction = onAddWorksheet)
+        if (worksheets.isEmpty()) EmptyCard("No worksheets.")
+        else WorksheetItems(worksheets, navController, onDeleteWorksheet, onToggleWorksheetComplete)
+
+        SectionHeading("Outtake Forms", "Add Outtake Form", onAction = onAddOuttake)
+        if (outtakes.isEmpty()) EmptyCard("No outtake forms.")
+        else OuttakeItems(outtakes, navController, onDeleteOuttake)
+    }
+}
+
+@Composable
+private fun EmptyCard(text: String) {
     RivetCard {
-        Column {
-            // ── Worksheets ───────────────────────────────────────────────
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("Worksheets", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                onAddWorksheet?.let { action ->
-                    FilledTonalIconButton(onClick = action, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.Add, "Add Worksheet", Modifier.size(16.dp))
-                    }
-                }
-            }
-            if (worksheets.isEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text("No worksheets.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline)
-            } else {
-                Spacer(Modifier.height(8.dp))
-                WorksheetItems(worksheets, navController, onDeleteWorksheet, onToggleWorksheetComplete)
-            }
-
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(12.dp))
-
-            // ── Outtake Forms ────────────────────────────────────────────
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("Outtake Forms", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text("Client signs on pickup", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline)
-                }
-                onAddOuttake?.let { action ->
-                    FilledTonalIconButton(onClick = action, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.Add, "Add Outtake Form", Modifier.size(16.dp))
-                    }
-                }
-            }
-            if (outtakes.isEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Text("No outtake forms.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline)
-            } else {
-                Spacer(Modifier.height(8.dp))
-                OuttakeItems(outtakes, navController, onDeleteOuttake)
-            }
-        }
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -513,39 +437,36 @@ internal fun WorksheetItems(
         )
     }
 
-    entries.forEachIndexed { i, ws ->
+    entries.forEach { ws ->
         val completed = ws.completedAt != null
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { navController.navigate(Screen.FillWorksheet.go(ws.id)) }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = completed,
-                onCheckedChange = { onToggleComplete?.invoke(ws.id, it) },
-                enabled = !ws.signed
-            )
-            Column(Modifier.weight(1f)) {
-                Text(ws.templateName ?: "Worksheet", fontWeight = FontWeight.Medium)
-                Text(
-                    when {
-                        ws.signed -> "Signed by ${ws.signedName}"
-                        completed -> "Completed · by ${ws.createdBy ?: ""}"
-                        else -> "Not started · by ${ws.createdBy ?: ""}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (completed) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outline
+        RivetCard(onClick = { navController.navigate(Screen.FillWorksheet.go(ws.id)) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = completed,
+                    onCheckedChange = { onToggleComplete?.invoke(ws.id, it) },
+                    enabled = !ws.signed
                 )
-            }
-            IconButton(onClick = { deleteTarget = ws }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Outlined.DeleteOutline, "Delete",
-                    Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(4.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(ws.templateName ?: "Worksheet", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        when {
+                            ws.signed -> "Signed by ${ws.signedName}"
+                            completed -> "Completed · by ${ws.createdBy ?: ""}"
+                            else -> "Not started · by ${ws.createdBy ?: ""}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (completed) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = { deleteTarget = ws }) {
+                    Icon(Icons.Outlined.DeleteOutline, "Delete",
+                        Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                }
+                Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
             }
         }
-        if (i < entries.size - 1) HorizontalDivider()
     }
 }
 
@@ -574,43 +495,37 @@ internal fun OuttakeItems(
         )
     }
 
-    entries.forEachIndexed { i, ot ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (ot.signed) Icons.Outlined.CheckCircle else Icons.Outlined.Draw,
-                null, modifier = Modifier.size(20.dp),
-                tint = if (ot.signed) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.outline
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Outtake Form", fontWeight = FontWeight.Medium)
-                Text(
-                    if (ot.signed) "Signed by ${ot.signedName}"
-                    else "Not signed · by ${ot.createdBy ?: ""}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (ot.signed) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outline
-                )
-            }
-            if (!ot.signed) {
-                FilledTonalButton(
-                    onClick = { navController.navigate(Screen.OuttakeSign.go(ot.id)) },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Outlined.Draw, null, Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Sign", style = MaterialTheme.typography.labelMedium)
+    entries.forEach { ot ->
+        RivetCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RivetBadge(Tone.Green) {
+                    Icon(if (ot.signed) Icons.Outlined.CheckCircle else Icons.Outlined.Draw, null)
                 }
-                Spacer(Modifier.width(4.dp))
-            }
-            IconButton(onClick = { deleteTarget = ot }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Outlined.DeleteOutline, "Delete",
-                    Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Outtake Form", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (ot.signed) "Signed by ${ot.signedName}"
+                        else "Not signed · by ${ot.createdBy ?: ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(ot.notes?.takeIf { it.isNotBlank() } ?: "Client signs on pickup",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (!ot.signed) {
+                    FilledTonalButton(
+                        onClick = { navController.navigate(Screen.OuttakeSign.go(ot.id)) },
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) { Text("Sign") }
+                }
+                IconButton(onClick = { deleteTarget = ot }) {
+                    Icon(Icons.Outlined.DeleteOutline, "Delete",
+                        Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                }
             }
         }
-        if (i < entries.size - 1) HorizontalDivider()
     }
 }
 

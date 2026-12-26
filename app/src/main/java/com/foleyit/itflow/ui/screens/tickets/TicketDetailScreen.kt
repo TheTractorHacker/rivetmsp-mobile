@@ -520,6 +520,27 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                         }
                     }
 
+                    // Reply count header
+                    if (ticket.replies.isNotEmpty()) {
+                        item {
+                            Text("${ticket.replies.size} ${if (ticket.replies.size == 1) "reply" else "replies"}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        }
+                    }
+
+                    // Replies
+                    items(ticket.replies) { reply ->
+                        Box(Modifier.padding(horizontal = 16.dp)) { ReplyCard(
+                            reply, ticketId = id,
+                            onDeleted = { refresh++ },
+                            onDeleteFailed = { msg ->
+                                scope.launch { snackbar.showSnackbar("Failed to delete: $msg") }
+                            }
+                        ) }
+                    }
+
                     // Charges
                     item {
                         Box(Modifier.padding(horizontal = 16.dp)) { ChargesCard(charges, onSaveCharge = { name, desc, qty, price ->
@@ -559,27 +580,6 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                                         .onSuccess { load() }
                                         .onFailure { snackbar.showSnackbar("Failed to delete outtake form: ${userMessage(it)}") }
                                 }
-                            }
-                        ) }
-                    }
-
-                    // Reply count header
-                    if (ticket.replies.isNotEmpty()) {
-                        item {
-                            Text("${ticket.replies.size} ${if (ticket.replies.size == 1) "reply" else "replies"}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                        }
-                    }
-
-                    // Replies
-                    items(ticket.replies) { reply ->
-                        Box(Modifier.padding(horizontal = 16.dp)) { ReplyCard(
-                            reply, ticketId = id,
-                            onDeleted = { refresh++ },
-                            onDeleteFailed = { msg ->
-                                scope.launch { snackbar.showSnackbar("Failed to delete: $msg") }
                             }
                         ) }
                     }
