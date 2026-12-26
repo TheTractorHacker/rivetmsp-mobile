@@ -4,34 +4,20 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.foleyit.itflow.ui.screens.tickets.TicketPreset
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.foleyit.itflow.ui.screens.tickets.isOverdue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import com.foleyit.itflow.data.api.ApiClient
@@ -43,9 +29,17 @@ import com.foleyit.itflow.data.local.WorkSession
 import com.foleyit.itflow.ui.components.ErrorScreen
 import com.foleyit.itflow.ui.components.LoadingScreen
 import com.foleyit.itflow.ui.components.pressScale
+import com.foleyit.itflow.ui.components.ActionTile
+import com.foleyit.itflow.ui.components.LocalRootChrome
+import com.foleyit.itflow.ui.components.RivetBadge
+import com.foleyit.itflow.ui.components.RivetCard
+import com.foleyit.itflow.ui.components.RivetTicketCard
+import com.foleyit.itflow.ui.components.RootHeader
+import com.foleyit.itflow.ui.components.StatTile
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.theme.brand
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import com.foleyit.itflow.ui.navigation.Screen
-import com.foleyit.itflow.ui.theme.forPriority
-import com.foleyit.itflow.ui.theme.statusColors
 import com.foleyit.itflow.ui.util.fmtDate
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -117,100 +111,60 @@ fun DashboardScreen(navController: NavController) {
 
     LaunchedEffect(Unit) { load() }
 
-    when {
-        state == null -> LoadingScreen()
-        state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
-        else -> {
-            val dash = state!!.getOrThrow()
-            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            val greeting = when (hour) {
-                in 5..11  -> "Good morning"
-                in 12..16 -> "Good afternoon"
-                in 17..20 -> "Good evening"
-                else      -> "Working late?"
-            }
+    val chrome = LocalRootChrome.current
+    val dash = state?.getOrNull()
+    if (dash == null) {
+        Column(Modifier.fillMaxSize()) {
+            RootHeader()
+            val failure = state?.exceptionOrNull()
+            if (failure == null) LoadingScreen() else ErrorScreen(userMessage(failure), onRetry = ::load)
+        }
+        return
+    }
+    val greeting = greetingFor(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), chrome.userName)
 
-            @OptIn(ExperimentalMaterial3Api::class)
-            PullToRefreshBox(
-                isRefreshing = refreshing,
-                onRefresh = { scope.launch { refreshing = true; loadAll(); refreshing = false } },
-            ) {
+    @OptIn(ExperimentalMaterial3Api::class)
+    Box(Modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { scope.launch { refreshing = true; loadAll(); refreshing = false } },
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Greeting header
                 item {
-                    Column(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                    RootHeader {
+                        Text(greeting, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            greeting,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
+                            if (dash.unread > 0) "${dash.unread} unread notification${if (dash.unread != 1) "s" else ""}"
+                            else "All caught up",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.brand.headerMuted,
                         )
-                        Spacer(Modifier.height(3.dp))
-                        if (dash.unread > 0) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.Notifications, null,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    "${dash.unread} unread notification${if (dash.unread != 1) "s" else ""}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        } else {
+                        savedAt?.let { time ->
                             Text(
-                                "All caught up",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                                "Saved numbers from " + android.text.format.DateUtils.formatDateTime(
+                                    context, time,
+                                    android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                                        (if (android.text.format.DateUtils.isToday(time)) 0
+                                         else android.text.format.DateUtils.FORMAT_SHOW_DATE),
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.brand.headerMuted,
                             )
                         }
-                    }
-                }
-
-                savedAt?.let { time ->
-                    item {
-                        Text(
-                            "Saved numbers from " + android.text.format.DateUtils.formatDateTime(
-                                context, time,
-                                android.text.format.DateUtils.FORMAT_SHOW_TIME or
-                                    (if (android.text.format.DateUtils.isToday(time)) 0
-                                     else android.text.format.DateUtils.FORMAT_SHOW_DATE),
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                attention?.let { waiting ->
-                    item {
-                        NeedsYou(waiting, savedCopy = savedAt != null, ::open) {
+                        HeaderNumbers(attention, dash.allOpen, savedCopy = savedAt != null, ::open) {
                             navController.navigate(Screen.Alerts.route)
                         }
                     }
                 }
 
-                // Quick actions
-                item {
-                    QuickActionsRow(navController)
-                }
+                item { QuickActionsRow(navController, Modifier.padding(horizontal = 16.dp)) }
 
                 if (appointmentsToday.isNotEmpty()) {
-                    item {
-                        Text(
-                            "Today's Schedule",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
+                    item { SectionTitle("Today's Schedule") }
                     items(appointmentsToday) { appt ->
                         AppointmentSummaryCard(appt) {
                             navController.navigate(Screen.TicketDetail.go(appt.ticketId))
@@ -218,24 +172,18 @@ fun DashboardScreen(navController: NavController) {
                     }
                 }
 
-                // My Queue section header
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                "My Queue",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Column(Modifier.weight(1f)) {
+                            Text("My Queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             if (dash.queue.isNotEmpty()) {
                                 Text(
                                     "${dash.myOpen} ticket${if (dash.myOpen != 1) "s" else ""}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -247,23 +195,14 @@ fun DashboardScreen(navController: NavController) {
 
                 if (dash.queue.isEmpty()) {
                     item {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier.padding(32.dp).fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    Icons.Outlined.CheckCircle, null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
-                                )
+                        RivetCard(Modifier.padding(horizontal = 16.dp)) {
+                            Column(Modifier.padding(16.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(48.dp))
                                 Spacer(Modifier.height(8.dp))
                                 Text("Queue is clear!", style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "No tickets assigned to you",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
+                                Text("No tickets assigned to you", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -284,202 +223,108 @@ fun DashboardScreen(navController: NavController) {
                 }
 
                 // Everyone's figures, below what is waiting on this technician.
+                item { SectionTitle("Company") }
                 item {
-                    Column(Modifier.padding(top = 4.dp)) {
-                        Text("Company", style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(8.dp))
-                        val pulse = buildList {
-                            add(PulseChip(dash.allOpen, "open", false) { open(TicketPreset.ALL_OPEN) })
-                            if (dash.overdue > 0) add(PulseChip(dash.overdue, "overdue", false) { open(TicketPreset.ALL_OVERDUE) })
-                            if ((dash.dueToday ?: 0) > 0) add(PulseChip(dash.dueToday!!, "due today", false) { open(TicketPreset.ALL_TODAY) })
-                            if ((dash.onsiteOpen ?: 0) > 0) add(PulseChip(dash.onsiteOpen!!, "on-site", false) { open(TicketPreset.ALL_ONSITE) })
-                        }
-                        @OptIn(ExperimentalLayoutApi::class)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            pulse.forEach { PulseChipView(it) }
+                    val pulse = buildList {
+                        add(Triple(dash.allOpen, "open", TicketPreset.ALL_OPEN))
+                        if (dash.overdue > 0) add(Triple(dash.overdue, "overdue", TicketPreset.ALL_OVERDUE))
+                        if ((dash.dueToday ?: 0) > 0) add(Triple(dash.dueToday!!, "due today", TicketPreset.ALL_TODAY))
+                        if ((dash.onsiteOpen ?: 0) > 0) add(Triple(dash.onsiteOpen!!, "on-site", TicketPreset.ALL_ONSITE))
+                    }
+                    Row(
+                        Modifier.padding(horizontal = 16.dp).height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        pulse.forEach { (value, label, preset) ->
+                            StatTile(value.toString(), label, onHeader = false, modifier = Modifier.weight(1f).fillMaxHeight(),
+                                alert = preset == TicketPreset.ALL_OVERDUE) { open(preset) }
                         }
                     }
                 }
             }
-            }
         }
+        // Keeps the status bar dark once the header has scrolled away.
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.brand.header))
     }
 }
 
-/** What is waiting on this technician, each row opening its list. */
 @Composable
-private fun NeedsYou(
-    attention: Attention,
+private fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+}
+
+/** What is waiting on this technician, each number opening its list. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeaderNumbers(
+    attention: Attention?,
+    allOpen: Int,
     savedCopy: Boolean,
     open: (TicketPreset) -> Unit,
     openAlerts: () -> Unit,
 ) {
+    if (attention == null) return
     fun Count.shown() = (this as? Count.Known)?.value?.takeIf { it > 0 }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = 3,
+    ) {
+        val tile = Modifier.weight(1f)
         attention.myOverdue.shown()?.let {
-            NeedRow(it, "of my tickets overdue", Icons.Outlined.Warning, true) { open(TicketPreset.MY_OVERDUE) }
+            StatTile("$it", "My overdue", true, tile, alert = true) { open(TicketPreset.MY_OVERDUE) }
         }
         attention.myToday.shown()?.let {
-            NeedRow(it, "of my tickets due today", Icons.Outlined.Today, false) { open(TicketPreset.MY_TODAY) }
+            StatTile("$it", "Due today", true, tile) { open(TicketPreset.MY_TODAY) }
         }
         attention.unassigned.shown()?.let {
-            NeedRow(it, "unassigned", Icons.Outlined.PersonOff, false) { open(TicketPreset.UNASSIGNED) }
+            StatTile("$it", "Unassigned", true, tile) { open(TicketPreset.UNASSIGNED) }
         }
         attention.alerts.shown()?.let {
-            NeedRow(it, if (it == 1) "new alert" else "new alerts", Icons.Outlined.NotificationsActive, true, openAlerts)
+            StatTile("$it", if (it == 1) "New alert" else "New alerts", true, tile, alert = true, onClick = openAlerts)
         }
-        val quiet = when {
-            attention.allClear -> "Nothing is waiting on you."
-            // Offline, the "Saved numbers from" line says enough; pulling down cannot help.
-            attention.incomplete && !savedCopy -> "Some numbers couldn't be loaded. Pull down to try again."
-            else -> null
-        }
-        quiet?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        StatTile("$allOpen", "Open", true, tile) { open(TicketPreset.ALL_OPEN) }
     }
+    val quiet = when {
+        attention.allClear -> "Nothing is waiting on you."
+        // Offline, the "Saved numbers from" line says enough; pulling down cannot help.
+        attention.incomplete && !savedCopy -> "Some numbers couldn't be loaded. Pull down to try again."
+        else -> null
+    }
+    quiet?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.brand.headerMuted) }
 }
 
 @Composable
-private fun NeedRow(
-    value: Int,
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    urgent: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (urgent) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (urgent) MaterialTheme.colorScheme.onErrorContainer
-                       else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(value.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(10.dp))
-            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Icon(Icons.Outlined.ChevronRight, null)
-        }
-    }
-}
-
-private data class PulseChip(val value: Int, val label: String, val urgent: Boolean, val onClick: () -> Unit)
-
-@Composable
-private fun PulseChipView(chip: PulseChip) {
-    Surface(
-        onClick = chip.onClick,
-        shape = MaterialTheme.shapes.large,
-        color = if (chip.urgent) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (chip.urgent) MaterialTheme.colorScheme.onErrorContainer
-                       else MaterialTheme.colorScheme.onSurfaceVariant,
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(chip.value.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.width(5.dp))
-            Text(chip.label, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-private fun QuickActionsRow(navController: NavController) {
-    val glowColor = MaterialTheme.colorScheme.primary
-    val gradient = Brush.linearGradient(
-        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary),
-        start = Offset.Zero,
-        end = Offset.Infinite
-    )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Surface(
-            onClick = { navController.navigate(Screen.CreateTicket.go()) },
-            modifier = Modifier
-                .weight(1f)
-                .pressScale()
-                .shadow(
-                    elevation = 10.dp,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    ambientColor = glowColor,
-                    spotColor = glowColor
-                ),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = Color.Transparent
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(gradient)
-                    .padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.Add, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    "Ticket",
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-        OutlinedButton(
-            onClick = { navController.navigate(Screen.ScanBarcode.route) },
-            modifier = Modifier.weight(1f).pressScale(),
-            shape = MaterialTheme.shapes.extraLarge,
-            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp)
-        ) {
-            Icon(Icons.Outlined.QrCodeScanner, null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text("Scan", style = MaterialTheme.typography.labelLarge)
-        }
-        OutlinedButton(
-            onClick = { navController.navigate(Screen.Search.route) },
-            modifier = Modifier.weight(1f).pressScale(),
-            shape = MaterialTheme.shapes.extraLarge,
-            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp)
-        ) {
-            Icon(Icons.Outlined.Search, null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
-            Text("Search", style = MaterialTheme.typography.labelLarge)
-        }
+private fun QuickActionsRow(navController: NavController, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val tile = Modifier.weight(1f).pressScale()
+        ActionTile(Icons.Outlined.Add, "Ticket", { navController.navigate(Screen.CreateTicket.go()) }, tile)
+        ActionTile(Icons.Outlined.QrCodeScanner, "Scan", { navController.navigate(Screen.ScanBarcode.route) }, tile)
+        ActionTile(Icons.Outlined.Search, "Search", { navController.navigate(Screen.Search.route) }, tile)
+        ActionTile(Icons.AutoMirrored.Outlined.MenuBook, "KB", { navController.navigate(Screen.KnowledgeBase.route) }, tile)
     }
 }
 
 @Composable
 private fun AppointmentSummaryCard(appt: Appointment, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (appt.onsite) Icons.Outlined.LocationOn else Icons.Outlined.VideoCall,
-                null, modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.tertiary
-            )
+    RivetCard(Modifier.padding(horizontal = 16.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val time = appt.schedule?.let { timeOfDay(it) }
+            RivetBadge(Tone.Blue) {
+                if (time != null) Text(time)
+                else Icon(if (appt.onsite) Icons.Outlined.LocationOn else Icons.Outlined.VideoCall, null)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
+                Text(appt.subject, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(appt.client, if (appt.onsite) "On-site" else "Remote").joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 appt.schedule?.let {
-                    Text(fmtDate(it), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold)
-                }
-                Text(appt.subject, style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                appt.client?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline)
+                    Text(fmtDate(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
@@ -487,7 +332,6 @@ private fun AppointmentSummaryCard(appt: Appointment, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QueueTicketCard(
     ticket: TicketSummary,
@@ -495,64 +339,25 @@ private fun QueueTicketCard(
     onToggleClock: () -> Unit,
     onClick: () -> Unit,
 ) {
-    val priorityColor = MaterialTheme.statusColors.forPriority(ticket.priority)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val overdue = isOverdue(false, ticket.dueAt, ticket.resolvedAt,
         java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
-    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        // The bar is drawn behind the row so it follows the card height at any text size.
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .drawBehind {
-                    val width = 4.dp.toPx()
-                    drawRoundRect(
-                        color = priorityColor,
-                        topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, 0f),
-                        size = Size(width, size.height),
-                        cornerRadius = CornerRadius(width / 2),
-                    )
-                }
-                .then(
-                    ticket.priority?.takeIf { it.isNotBlank() }
-                        ?.let { Modifier.semantics { contentDescription = "Priority $it" } } ?: Modifier
-                )
-                .padding(start = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    listOfNotNull("#${ticket.number}", ticket.status?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(ticket.subject, style = MaterialTheme.typography.titleSmall,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!ticket.client.isNullOrBlank()) {
-                        Text(ticket.client, style = MaterialTheme.typography.bodySmall, color = muted)
-                    }
-                    ticket.dueAt?.takeIf { it.isNotBlank() }?.let { due ->
-                        Text(
-                            (if (overdue) "Overdue " else "Due ") + fmtDate(due),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = if (overdue) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (overdue) MaterialTheme.colorScheme.error else muted,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            val running = session?.running == true
-            FilledTonalIconButton(onClick = onToggleClock) {
-                Icon(
-                    if (running) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
-                    contentDescription = if (running) "Pause timer on #${ticket.number}"
-                                         else "Start timer on #${ticket.number}",
-                )
-            }
+    val running = session?.running == true
+    RivetTicketCard(
+        number = "${ticket.number}",
+        subject = ticket.subject,
+        detail = listOfNotNull(ticket.client, ticket.status).filter { it.isNotBlank() }.joinToString(" · "),
+        due = ticket.dueAt?.takeIf { it.isNotBlank() }?.let { (if (overdue) "Overdue " else "Due ") + fmtDate(it) },
+        overdue = overdue,
+        priority = ticket.priority,
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        FilledTonalIconButton(onClick = onToggleClock) {
+            Icon(
+                if (running) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
+                contentDescription = if (running) "Pause timer on #${ticket.number}"
+                                     else "Start timer on #${ticket.number}",
+            )
         }
     }
 }

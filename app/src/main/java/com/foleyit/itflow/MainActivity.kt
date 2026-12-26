@@ -78,7 +78,7 @@ class MainActivity : FragmentActivity() {
                 android.view.WindowManager.LayoutParams.FLAG_SECURE
             )
         }
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
 
         val prefs = (application as ITFlowApplication).prefs
 

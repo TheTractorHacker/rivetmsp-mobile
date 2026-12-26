@@ -58,3 +58,21 @@ internal suspend fun <T> freshOrSaved(
     val raw = response.raw()
     return Fetched(body, if (raw.networkResponse == null) raw.receivedResponseAtMillis else null)
 }
+
+/** "Good morning, Alex". Night hours read as evening. */
+fun greetingFor(hour: Int, name: String): String {
+    val part = when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    val first = name.trim().substringBefore(' ')
+    return if (first.isEmpty()) part else "$part, $first"
+}
+
+/** "9:30" from a server date-time, or null when it has no time part. */
+fun timeOfDay(dateTime: String): String? {
+    val match = Regex("""\d{4}-\d{2}-\d{2} (\d{2}):(\d{2}).*""").matchEntire(dateTime) ?: return null
+    val (hour, minute) = match.destructured
+    return "${(hour.toInt() + 11) % 12 + 1}:$minute"
+}

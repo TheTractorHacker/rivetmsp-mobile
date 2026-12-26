@@ -12,6 +12,8 @@ import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import com.foleyit.itflow.ui.util.rememberIsOnline
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,6 +33,7 @@ fun RivetHeader(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
+    titleIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -40,7 +43,8 @@ fun RivetHeader(
         contentColor = MaterialTheme.brand.onHeader,
         shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
     ) {
-        Column(Modifier.statusBarsPadding().padding(bottom = if (content != null) 16.dp else 8.dp)) {
+        val online by rememberIsOnline()
+        Column(Modifier.statusBarsPadding().padding(bottom = if (content != null || !online) 16.dp else 8.dp)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -49,6 +53,10 @@ fun RivetHeader(
                     onBack != null -> IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
                     onMenu != null -> IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, "Menu") }
                     else -> Spacer(Modifier.width(12.dp))
+                }
+                if (titleIcon != null) {
+                    Spacer(Modifier.width(8.dp))
+                    titleIcon()
                 }
                 Text(
                     title,
@@ -59,6 +67,7 @@ fun RivetHeader(
                 )
                 actions()
             }
+            if (!online) Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { OfflineBanner() }
             if (content != null) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp),

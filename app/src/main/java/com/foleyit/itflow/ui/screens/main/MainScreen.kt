@@ -30,7 +30,7 @@ import com.foleyit.itflow.data.local.AppPreferences
 import com.foleyit.itflow.data.local.WorkClock
 import com.foleyit.itflow.ui.components.AppDrawerContent
 import com.foleyit.itflow.ui.components.BrandMark
-import com.foleyit.itflow.ui.components.FloatingBottomNavBar
+import com.foleyit.itflow.ui.components.RivetBottomBar
 import com.foleyit.itflow.ui.components.OfflineBanner
 import com.foleyit.itflow.ui.components.UnreadDot
 import com.foleyit.itflow.ui.components.WorkClockBar
@@ -207,6 +207,17 @@ fun MainScreen(
         )
     }
 
+    val chrome = com.foleyit.itflow.ui.components.RootChrome(
+        openMenu = { scope.launch { drawerState.open() } },
+        openAlerts = { navController.navigate(Screen.Alerts.route) },
+        openNotifications = { navController.navigate(Screen.Notifications.route) },
+        hasUnread = hasUnreadNotifications,
+        userName = userName,
+    )
+    // Screens under a header draw behind the status bar themselves.
+    val underHeader = currentRoute in ROOT_ROUTES
+
+    androidx.compose.runtime.CompositionLocalProvider(com.foleyit.itflow.ui.components.LocalRootChrome provides chrome) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         // Edge-swipe opens the drawer only on top-level screens; on detail screens (articles, tickets) it
@@ -226,42 +237,12 @@ fun MainScreen(
     ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
+        contentWindowInsets = if (underHeader) {
+            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        } else ScaffoldDefaults.contentWindowInsets,
         topBar = {
-            if (isRootScreen) {
-                TopAppBar(
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Outlined.Menu, "Menu")
-                        }
-                    },
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val brand = com.foleyit.itflow.ui.branding.LocalCompanyBranding.current
-                            // A server without an uploaded logo gets its name only (no duplicate text mark).
-                            if (brand.bitmap != null || !brand.fromServer) {
-                                BrandMark(size = 28.dp)
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            Text(brand.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        }
-                    },
-                    actions = {
-                        // Search lives in the drawer and on Home; dropping it here gives the
-                        // company name room instead of truncating to "Northwind Ma…".
-                        IconButton(onClick = { navController.navigate(Screen.Alerts.route) }) {
-                            Icon(Icons.Outlined.Warning, "Alerts")
-                        }
-                        IconButton(onClick = { navController.navigate(Screen.Notifications.route) }) {
-                            Box {
-                                Icon(Icons.Outlined.Notifications, "Notifications")
-                                if (hasUnreadNotifications) {
-                                    UnreadDot(Modifier.align(Alignment.TopEnd))
-                                }
-                            }
-                        }
-                    }
-                )
-            }
+            // Home draws its own header, with the greeting and numbers in it.
+            if (underHeader && currentRoute != Screen.Dashboard.route) com.foleyit.itflow.ui.components.RootHeader()
         },
         bottomBar = {
             Column {
@@ -274,7 +255,7 @@ fun MainScreen(
                 )
                 if (currentRoute in BOTTOM_NAV_ROUTES) {
                     val hierarchy = currentDest?.destination?.hierarchy
-                    FloatingBottomNavBar(
+                    RivetBottomBar(
                         items = bottomNavItems,
                         isSelected = { item ->
                             hierarchy?.any { it.route == item.screen.route } == true || currentRoute == item.screen.route
@@ -289,8 +270,9 @@ fun MainScreen(
         // consumeWindowInsets: inner screens' own Scaffold/TopAppBar would otherwise add the
         // status-bar inset a second time on top of this Scaffold's padding (a ~136px gap).
         Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
-        if (!isOnline) {
-            OfflineBanner()
+        // Headers carry their own offline notice.
+        if (!isOnline && !underHeader) {
+            Box(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 4.dp)) { OfflineBanner() }
         }
         NavHost(
             navController,
@@ -405,6 +387,7 @@ fun MainScreen(
             composable(Screen.ScanBarcode.route) { ScanBarcodeScreen(navController) }
         }
         }
+    }
     }
     }
 }

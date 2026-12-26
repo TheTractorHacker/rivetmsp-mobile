@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.foleyit.itflow.ui.theme.brand
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -70,9 +72,9 @@ private fun WorkClockRow(session: WorkSession, otherPaused: Int, onOpen: () -> U
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.brand.header,
+        contentColor = MaterialTheme.brand.onHeader,
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),

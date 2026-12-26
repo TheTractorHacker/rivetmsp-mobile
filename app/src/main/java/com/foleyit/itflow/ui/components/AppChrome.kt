@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextOverflow
+import com.foleyit.itflow.ui.theme.brand
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,27 +79,20 @@ fun AppDrawerContent(
     onNavigate: (String) -> Unit,
     onSignOut: () -> Unit,
 ) {
-    ModalDrawerSheet(modifier = Modifier.width(272.dp).fillMaxHeight()) {
-        Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            userName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
+    ModalDrawerSheet(
+        modifier = Modifier.width(300.dp).fillMaxHeight(),
+        drawerContainerColor = with(MaterialTheme.colorScheme) { if (isDarkMode) surfaceContainer else surfaceContainerLowest },
+        windowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
+        Surface(color = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(20.dp)) {
                 Text(
-                    userName.ifBlank { "Account" }, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1,
+                    userName.ifBlank { "Account" }, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     userEmail.ifBlank { "Signed in" }, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1,
+                    color = MaterialTheme.brand.headerMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -193,58 +189,40 @@ fun AppDrawerContent(
             selected = false, onClick = onSignOut, modifier = DrawerItemPadding,
         )
         Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.navigationBarsPadding())
     }
 }
 
-/**
- * Floating rounded bottom nav bar — replaces the M3 default tonal-pill `NavigationBar`
- * ("the pill is not it"). 64dp tall, inset 10dp from the sides/bottom, `surfaceContainerHigh`,
- * elevation level 2. Selected item gets a filled icon (unselected = outlined), a bold label,
- * and a small gradient underline bar instead of a background pill.
- */
+/** The flat bar with the five main tabs. */
 @Composable
-fun FloatingBottomNavBar(
+fun RivetBottomBar(
     items: List<BottomNavItem>,
     isSelected: (BottomNavItem) -> Boolean,
     onSelect: (String) -> Unit,
 ) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 10.dp)
-            .height(64.dp),
-        shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp,
-        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth(),
+        color = with(MaterialTheme.colorScheme) { if (dark) surfaceContainer else surfaceContainerLowest },
+        shadowElevation = 4.dp,
     ) {
-        Row(
-            Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(Modifier.navigationBarsPadding().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             items.forEach { item ->
-                FloatingNavItem(item, isSelected(item)) { onSelect(item.screen.route) }
+                NavBarItem(item, isSelected(item)) { onSelect(item.screen.route) }
             }
         }
     }
 }
 
 @Composable
-private fun RowScope.FloatingNavItem(item: BottomNavItem, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.NavBarItem(item: BottomNavItem, selected: Boolean, onClick: () -> Unit) {
     val contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = Modifier
             .fillMaxHeight()
             .weight(1f)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-            .pressScale()
-            .padding(vertical = 8.dp),
+            .clickable(onClick = onClick)
+            .pressScale(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -257,21 +235,6 @@ private fun RowScope.FloatingNavItem(item: BottomNavItem, selected: Boolean, onC
             item.label, style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = contentColor,
-        )
-        Spacer(Modifier.height(2.dp))
-        Box(
-            Modifier
-                .size(width = 16.dp, height = 3.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(
-                    if (selected) {
-                        Brush.horizontalGradient(
-                            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary)
-                        )
-                    } else {
-                        Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
-                    }
-                )
         )
     }
 }

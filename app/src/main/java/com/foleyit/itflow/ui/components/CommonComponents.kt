@@ -1,6 +1,8 @@
 package com.foleyit.itflow.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.*
@@ -22,16 +24,18 @@ fun LoadingScreen() {
 
 @Composable
 fun ErrorScreen(message: String, onRetry: (() -> Unit)? = null) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Something went wrong", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            Text(message, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center)
-            if (onRetry != null) {
-                Spacer(Modifier.height(16.dp))
-                FilledTonalButton(onClick = onRetry) { Text("Retry") }
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        RivetCard {
+            Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Something went wrong", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(message, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center)
+                if (onRetry != null) {
+                    Spacer(Modifier.height(16.dp))
+                    PrimaryButton("Retry", onRetry, Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -39,16 +43,17 @@ fun ErrorScreen(message: String, onRetry: (() -> Unit)? = null) {
 
 @Composable
 fun EmptyScreen(message: String, icon: ImageVector? = null) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.outline)
-                Spacer(Modifier.height(16.dp))
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        RivetCard {
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.outline)
+                    Spacer(Modifier.height(12.dp))
+                }
+                Text(message, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
-            Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center)
         }
     }
 }
@@ -73,18 +78,14 @@ fun PriorityBadge(priority: String?) {
 /** Shown while the device has no internet connection, so cached/stale reads aren't mistaken for live data. */
 @Composable
 fun OfflineBanner() {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Color(0xFFFFF0D6), contentColor = Color(0xFF8A5300), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Outlined.CloudOff, null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(16.dp))
+            Icon(Icons.Outlined.CloudOff, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(
-                "You're offline — showing saved data",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
-            )
+            Text("You're offline — showing saved data", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -99,7 +100,7 @@ fun LoadMoreRow(loading: Boolean, onClick: () -> Unit) {
         if (loading) {
             CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
         } else {
-            TextButton(onClick = onClick) { Text("Load more") }
+            SecondaryButton("Load more", onClick, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }
     }
 }
