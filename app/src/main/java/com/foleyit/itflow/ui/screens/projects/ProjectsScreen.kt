@@ -93,7 +93,8 @@ private fun ProjectCard(p: ProjectSummary, onClick: () -> Unit) {
         below = if (p.taskCount <= 0) null else ({
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(
-                progress = { p.taskCompletedCount.toFloat() / p.taskCount.toFloat() },
+                trackColor = MaterialTheme.colorScheme.outlineVariant, gapSize = 0.dp, drawStopIndicator = {},
+            progress = { p.taskCompletedCount.toFloat() / p.taskCount.toFloat() },
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.extraLarge),
             )
         }),

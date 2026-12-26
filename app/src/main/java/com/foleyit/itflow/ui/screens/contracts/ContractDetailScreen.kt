@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.contracts
 
+import com.foleyit.itflow.ui.components.RivetCard
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.KeyValue
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.components.RivetPill
@@ -29,7 +32,6 @@ import com.foleyit.itflow.data.api.ApiClient
 import com.foleyit.itflow.data.api.ContractAllowancePeriod
 import com.foleyit.itflow.data.api.ContractDetail
 import com.foleyit.itflow.data.api.ContractDocument
-import com.foleyit.itflow.data.api.ContractSlaTier
 import com.foleyit.itflow.ui.components.EmptyScreen
 import com.foleyit.itflow.ui.components.ErrorScreen
 import com.foleyit.itflow.ui.components.LoadingScreen
@@ -85,65 +87,54 @@ fun ContractDetailScreen(id: Int, navController: NavController) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Details
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                SectionLabel("Details")
-                                ContractDetailRow("Value", c.value?.let { "$${"%.2f".format(it)}" })
-                                ContractDetailRow("Renewal", c.renewalFrequency)
-                                ContractDetailRow("Start", fmtDate(c.startDate))
-                                ContractDetailRow("End", fmtDate(c.endDate))
-                                ContractDetailRow("Renewal Date", fmtDate(c.renewalDate))
+                    val details = buildList {
+                        fun row(label: String, value: String?) { if (!value.isNullOrBlank()) add(KeyValue(label, value)) }
+                        row("Value", c.value?.let { "$${"%.2f".format(it)}" })
+                        row("Renewal", c.renewalFrequency)
+                        row("Start", fmtDate(c.startDate))
+                        row("End", fmtDate(c.endDate))
+                        row("Renewal Date", fmtDate(c.renewalDate))
+                    }
+                    if (details.isNotEmpty()) {
+                        item { SectionLabel("Details") }
+                        item { KeyValueCard(details) }
+                    }
+
+                    // SLA
+                    val sla = listOf("High" to c.sla.high, "Medium" to c.sla.medium, "Low" to c.sla.low)
+                        .filter { (_, tier) -> tier.responseTime != null || tier.resolutionTime != null }
+                        .map { (label, tier) ->
+                            KeyValue(label, listOfNotNull(
+                                tier.responseTime?.let { "${it}h response" },
+                                tier.resolutionTime?.let { "${it}h resolution" },
+                            ).joinToString(" / "))
+                        }
+                    if (sla.isNotEmpty()) {
+                        item { SectionLabel("SLA") }
+                        item { KeyValueCard(sla) }
+                    }
+
+                    // Included hours allowance
+                    val hasAllowance = c.allowance.remote.included != null || c.allowance.onsite.included != null
+                    if (hasAllowance) {
+                        item { SectionLabel("Included Hours — This Month") }
+                        item {
+                            RivetCard {
+                                if (c.allowance.remote.included != null) {
+                                    AllowanceRow("Remote", c.allowance.remote)
+                                    Spacer(Modifier.height(8.dp))
+                                }
+                                if (c.allowance.onsite.included != null) {
+                                    AllowanceRow("Onsite", c.allowance.onsite)
+                                }
                             }
                         }
                     }
 
                     // Notes
                     if (!c.details.isNullOrBlank()) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    SectionLabel("Notes")
-                                    Text(c.details, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        }
-                    }
-
-                    // SLA
-                    val slaTiers = listOfNotNull(
-                        c.sla.high.takeIf { it.responseTime != null || it.resolutionTime != null }?.let { "High" to it },
-                        c.sla.medium.takeIf { it.responseTime != null || it.resolutionTime != null }?.let { "Medium" to it },
-                        c.sla.low.takeIf { it.responseTime != null || it.resolutionTime != null }?.let { "Low" to it }
-                    )
-                    if (slaTiers.isNotEmpty()) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    SectionLabel("SLA")
-                                    slaTiers.forEach { (label, tier) -> SlaTierRow(label, tier) }
-                                }
-                            }
-                        }
-                    }
-
-                    // Included hours allowance
-                    val hasAllowance = c.allowance.remote.included != null || c.allowance.onsite.included != null
-                    if (hasAllowance) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    SectionLabel("Included Hours — This Month")
-                                    if (c.allowance.remote.included != null) {
-                                        AllowanceRow("Remote", c.allowance.remote)
-                                        Spacer(Modifier.height(8.dp))
-                                    }
-                                    if (c.allowance.onsite.included != null) {
-                                        AllowanceRow("Onsite", c.allowance.onsite)
-                                    }
-                                }
-                            }
-                        }
+                        item { SectionLabel("Notes") }
+                        item { RivetCard { Text(c.details, style = MaterialTheme.typography.bodyMedium) } }
                     }
 
                     // Documents
@@ -154,32 +145,6 @@ fun ContractDetailScreen(id: Int, navController: NavController) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ContractDetailRow(label: String, value: String?) {
-    if (value.isNullOrBlank()) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, modifier = Modifier.width(120.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun SlaTierRow(label: String, tier: ContractSlaTier) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, modifier = Modifier.width(120.dp), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            listOfNotNull(
-                tier.responseTime?.let { "${it}h response" },
-                tier.resolutionTime?.let { "${it}h resolution" }
-            ).joinToString(" / "),
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium
-        )
     }
 }
 
@@ -197,6 +162,7 @@ private fun AllowanceRow(label: String, period: ContractAllowancePeriod) {
         }
         Spacer(Modifier.height(4.dp))
         LinearProgressIndicator(
+            trackColor = MaterialTheme.colorScheme.outlineVariant, gapSize = 0.dp, drawStopIndicator = {},
             progress = { progress },
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.extraLarge),
             color = if ((period.remaining ?: 0.0) < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary

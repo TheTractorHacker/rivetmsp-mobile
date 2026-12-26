@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.projects
 
+import com.foleyit.itflow.ui.components.StatTile
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.KeyValue
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.components.RivetPill
@@ -110,6 +113,20 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
                         project.completedAt != null -> RivetPill("Completed", Tone.Green)
                         else -> RivetPill("Open", Tone.Blue)
                     }
+                    if (project.tasks.isNotEmpty() || project.tickets.isNotEmpty()) {
+                        val done = project.tasks.count { it.completedAt != null }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val tile = Modifier.weight(1f)
+                            if (project.tasks.isNotEmpty()) {
+                                StatTile("${done * 100 / project.tasks.size}%", "Progress", onHeader = true, modifier = tile)
+                                StatTile("$done/${project.tasks.size}", "Tasks", onHeader = true, modifier = tile)
+                            }
+                            if (project.tickets.isNotEmpty()) {
+                                StatTile("${project.tickets.count { it.closedAt != null }}/${project.tickets.size}",
+                                    "Tickets closed", onHeader = true, modifier = tile)
+                            }
+                        }
+                    }
                 }),
             )
         },
@@ -122,57 +139,30 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
             state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
             else -> {
                 val p = state!!.getOrThrow()
-                val ticketsClosed = p.tickets.count { it.closedAt != null }
-                val tasksCompleted = p.tasks.count { it.completedAt != null }
-
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Dates / planning
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                SectionLabel("Timeline")
-                                ProjectDetailRow("Start", fmtDate(p.startAt))
-                                ProjectDetailRow("Due", fmtDate(p.dueAt))
-                                ProjectDetailRow("Created", fmtDate(p.createdAt))
-                                ProjectDetailRow("Completed", fmtDate(p.completedAt))
-                                if (p.estimatedHours != null) ProjectDetailRow("Estimated Hours", "${p.estimatedHours}")
-                                if (p.budgetAmount != null) ProjectDetailRow("Budget", "$${p.budgetAmount}")
-                            }
-                        }
+                    val timeline = buildList {
+                        fun row(label: String, value: String?) { if (!value.isNullOrBlank()) add(KeyValue(label, value)) }
+                        row("Start", fmtDate(p.startAt))
+                        row("Due", fmtDate(p.dueAt))
+                        row("Created", fmtDate(p.createdAt))
+                        row("Completed", fmtDate(p.completedAt))
+                        row("Estimated Hours", p.estimatedHours?.toString())
+                        row("Budget", p.budgetAmount?.let { "$$it" })
+                    }
+                    if (timeline.isNotEmpty()) {
+                        item { SectionLabel("Timeline") }
+                        item { KeyValueCard(timeline) }
                     }
 
                     // Description
                     if (!p.description.isNullOrBlank()) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    SectionLabel("Description")
-                                    Text(p.description, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        }
-                    }
-
-                    // Progress
-                    if (p.tasks.isNotEmpty() || p.tickets.isNotEmpty()) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    SectionLabel("Progress")
-                                    if (p.tasks.isNotEmpty()) {
-                                        ProgressBarRow("Tasks", tasksCompleted, p.tasks.size)
-                                        Spacer(Modifier.height(8.dp))
-                                    }
-                                    if (p.tickets.isNotEmpty()) {
-                                        ProgressBarRow("Tickets", ticketsClosed, p.tickets.size)
-                                    }
-                                }
-                            }
-                        }
+                        item { SectionLabel("Description") }
+                        item { RivetCard { Text(p.description, style = MaterialTheme.typography.bodyMedium) } }
                     }
 
                     // Milestones — tap to toggle complete
@@ -201,34 +191,6 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ProjectDetailRow(label: String, value: String?) {
-    if (value.isNullOrBlank()) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, modifier = Modifier.width(120.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-private fun ProgressBarRow(label: String, done: Int, total: Int) {
-    val progress = if (total > 0) done.toFloat() / total.toFloat() else 0f
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.bodySmall)
-            Text("$done/$total", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(4.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.extraLarge)
-        )
     }
 }
 
