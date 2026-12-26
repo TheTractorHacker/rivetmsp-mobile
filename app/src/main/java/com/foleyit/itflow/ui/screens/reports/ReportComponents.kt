@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.RivetChip
+import com.foleyit.itflow.ui.components.RivetCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -47,35 +49,22 @@ fun ReportHeroStat(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onAccentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    Card(
+    // White like every other card; a caller that passes its own colours (a loss, say) still gets them.
+    val tinted = containerColor != MaterialTheme.colorScheme.primaryContainer
+    Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        color = if (tinted) containerColor else MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = 1.dp,
     ) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = accentColor,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, null, tint = onAccentColor, modifier = Modifier.size(22.dp))
-                }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                    color = if (tinted) contentColor else MaterialTheme.colorScheme.onSurface)
+                Text(label, style = MaterialTheme.typography.bodyMedium,
+                    color = if (tinted) contentColor else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    value,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = contentColor,
-                )
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.copy(alpha = 0.8f),
-                )
-            }
+            Icon(icon, null, tint = accentColor, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -90,10 +79,10 @@ fun ReportBarRow(
     subtitle: String? = null,
     barColor: Color = MaterialTheme.colorScheme.primary
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    RivetCard(Modifier.padding(vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text(label, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(label, style = MaterialTheme.typography.titleSmall)
                 subtitle?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 }
@@ -104,7 +93,7 @@ fun ReportBarRow(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(6.dp)
+                .height(8.dp)
                 .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraSmall)
         ) {
             Box(
@@ -132,7 +121,7 @@ fun MonthlyTrendChart(
     val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier) {
+    RivetCard(modifier) {
         Canvas(Modifier.fillMaxWidth().height(140.dp)) {
             val barCount = values.size.coerceAtLeast(1)
             val gap = size.width * 0.015f
@@ -228,11 +217,7 @@ fun DateRangePresetPicker(selected: DateRangePreset, onSelect: (DateRangePreset)
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         DateRangePreset.entries.forEach { preset ->
-            FilterChip(
-                selected = preset == selected,
-                onClick = { onSelect(preset) },
-                label = { Text(preset.label) }
-            )
+            RivetChip(preset.label, preset == selected, { onSelect(preset) })
         }
     }
 }

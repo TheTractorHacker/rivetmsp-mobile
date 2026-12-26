@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import com.foleyit.itflow.ui.components.HeaderChip
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,23 +43,17 @@ fun TimeSummaryScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Time Summary", onBack = { navController.popBackStack() })
+            RivetHeader("Time Summary", onBack = { navController.popBackStack() }) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("week" to "7 Days", "month" to "30 Days", "all" to "All Time").forEach { (v, label) ->
+                        HeaderChip(label, period == v) { period = v }
+                    }
+                    HeaderChip("Mine", mineOnly) { mineOnly = !mineOnly }
+                }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            // Filters
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf("week" to "7 Days", "month" to "30 Days", "all" to "All Time").forEach { (v, label) ->
-                    FilterChip(selected = period == v, onClick = { period = v }, label = { Text(label) })
-                }
-                Spacer(Modifier.weight(1f))
-                FilterChip(selected = mineOnly, onClick = { mineOnly = !mineOnly }, label = { Text("Mine") })
-            }
-
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)

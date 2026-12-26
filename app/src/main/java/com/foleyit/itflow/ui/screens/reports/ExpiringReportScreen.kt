@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,25 +37,14 @@ fun ExpiringReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Expiring Soon", onBack = { navController.popBackStack() })
+            RivetHeader("Expiring Soon", onBack = { navController.popBackStack() }) {
+                HeaderChips(listOf("Domains", "Certificates"), if (type == "certificates") 1 else 0) {
+                    type = if (it == 1) "certificates" else "domains"
+                }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = type == "domains", onClick = { type = "domains" },
-                    label = { Text("Domains") },
-                    leadingIcon = { Icon(Icons.Outlined.Language, null, Modifier.size(16.dp)) }
-                )
-                FilterChip(
-                    selected = type == "certificates", onClick = { type = "certificates" },
-                    label = { Text("Certificates") },
-                    leadingIcon = { Icon(Icons.Outlined.Lock, null, Modifier.size(16.dp)) }
-                )
-            }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
