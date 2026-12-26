@@ -37,5 +37,6 @@ class KbArticleHtmlTest {
         assertTrue(card.contains("<h1 class=\"title\">t</h1>"))
         assertTrue(card.contains("<p>body</p>"))
         assertFalse(card.contains("Attachments"))
+        assertTrue(html.substringAfter("Attachments").contains("<small>Tap to open</small>"))
     }
 }

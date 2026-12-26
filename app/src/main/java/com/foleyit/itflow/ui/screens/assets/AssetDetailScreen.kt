@@ -1,5 +1,10 @@
 package com.foleyit.itflow.ui.screens.assets
 
+import com.foleyit.itflow.ui.components.RivetCard
+import com.foleyit.itflow.ui.components.SectionLabel
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.KeyValue
+import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.components.RivetPill
@@ -54,10 +59,15 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                 onBack = { navController.popBackStack() },
                 content = if (asset == null) null else ({
                     Text(asset.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    asset.type?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                    val what = assetSubtitle(asset.type, asset.make, asset.model)
+                    if (what.isNotEmpty()) {
+                        Text(what, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
                     }
-                    asset.status?.let { RivetPill(it, Tone.Green) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        asset.status?.takeIf { it.isNotBlank() }?.let { RivetPill(it, Tone.Green) }
+                        if (warrantyExpiredToday(asset.warrantyExpire)) RivetPill("Warranty expired", Tone.Red)
+                    }
                 }),
             )
         },
@@ -85,17 +95,11 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                     // Serial number with copy
                     if (!a.serial.isNullOrBlank()) {
                         item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Outlined.QrCode, null,
-                                        tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Serial Number", style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.outline)
-                                        Text(a.serial, fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Medium)
-                                    }
+                            RivetListCard(
+                                title = a.serial,
+                                lines = listOf("Serial Number"),
+                                badge = { Icon(Icons.Outlined.QrCode, null) },
+                                trailing = {
                                     IconButton(onClick = {
                                         scope.launch {
                                             clipboard.setClipEntry(
@@ -104,87 +108,53 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
                                             snackbar.showSnackbar("Serial copied")
                                         }
                                     }) {
-                                        Icon(Icons.Outlined.ContentCopy, "Copy", Modifier.size(18.dp))
+                                        Icon(Icons.Outlined.ContentCopy, "Copy", tint = MaterialTheme.colorScheme.primary)
                                     }
-                                }
-                            }
+                                },
+                            )
                         }
                     }
 
-                    // Details
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text("Details", style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(8.dp))
-                                AssetRow("Client", a.client)
-                                AssetRow("Make", a.make)
-                                AssetRow("Model", a.model)
-                                AssetRow("OS", a.os)
-                                AssetRow("Location", a.locationName?.takeIf { it.isNotBlank() }
-                                    ?: a.physicalLocation)
-                                AssetRow("Contact", a.contactName)
-                                a.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                    Row(
-                                        Modifier.fillMaxWidth()
-                                            .clickable(onClickLabel = "Call", role = Role.Button) {
-                                                // A tablet without a dialer must not crash the screen.
-                                                runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_DIAL,
-                                                        Uri.fromParts("tel", phone, null)))
-                                                }.onFailure {
-                                                    scope.launch { snackbar.showSnackbar("No app on this device can call") }
-                                                }
-                                            }
-                                            .heightIn(min = 48.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text("Phone", modifier = Modifier.width(120.dp),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Icon(Icons.Outlined.Phone, null, Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(phone, style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                                AssetRow("Purchase Date", fmtDate(a.purchaseDate))
-                                val expired = isWarrantyExpired(a.warrantyExpire,
-                                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()))
-                                AssetRow("Warranty Expires",
-                                    fmtDate(a.warrantyExpire).let { if (expired) "$it (expired)" else it },
-                                    alert = expired)
-                            }
+                    val expired = warrantyExpiredToday(a.warrantyExpire)
+                    val rows = buildList {
+                        fun row(label: String, value: String?, tone: Tone? = null) {
+                            if (!value.isNullOrBlank()) add(KeyValue(label, value, tone))
                         }
+                        row("Client", a.client)
+                        row("Make", a.make)
+                        row("Model", a.model)
+                        row("OS", a.os)
+                        row("Location", a.locationName?.takeIf { it.isNotBlank() } ?: a.physicalLocation)
+                        row("Contact", a.contactName)
+                        a.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
+                            add(KeyValue("Phone", phone) {
+                                // A tablet without a dialer must not crash the screen.
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+                                }.onFailure {
+                                    scope.launch { snackbar.showSnackbar("No app on this device can call") }
+                                }
+                            })
+                        }
+                        row("Purchase Date", fmtDate(a.purchaseDate))
+                        row("Warranty Expires",
+                            fmtDate(a.warrantyExpire).let { if (expired && it.isNotBlank()) "$it (expired)" else it },
+                            if (expired) Tone.Red else null)
+                    }
+                    if (rows.isNotEmpty()) {
+                        item { SectionLabel("Details") }
+                        item { KeyValueCard(rows) }
                     }
 
                     if (!a.description.isNullOrBlank()) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text("Description", style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(a.description)
-                                }
-                            }
-                        }
+                        item { SectionLabel("Description") }
+                        item { RivetCard { Text(a.description) } }
                     }
 
                     // Notes
                     if (!a.notes.isNullOrBlank()) {
-                        item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text("Notes", style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(a.notes)
-                                }
-                            }
-                        }
+                        item { SectionLabel("Notes") }
+                        item { RivetCard { Text(a.notes) } }
                     }
                 }
             }
@@ -192,15 +162,10 @@ fun AssetDetailScreen(id: Int, navController: NavController) {
     }
 }
 
-@Composable
-private fun AssetRow(label: String, value: String?, alert: Boolean = false) {
-    if (value.isNullOrBlank()) return
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Text(label, modifier = Modifier.width(120.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (alert) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-    }
+internal fun assetSubtitle(type: String?, make: String?, model: String?): String {
+    val device = listOfNotNull(make, model).filter { it.isNotBlank() }.joinToString(" ")
+    return listOfNotNull(type, device).filter { it.isNotBlank() }.joinToString(" · ")
 }
+
+private fun warrantyExpiredToday(expires: String?): Boolean = isWarrantyExpired(
+    expires, java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()))

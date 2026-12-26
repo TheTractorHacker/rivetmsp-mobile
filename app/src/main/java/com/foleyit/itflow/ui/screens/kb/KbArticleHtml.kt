@@ -22,8 +22,9 @@ fun articleDocument(
     val body = content.ifBlank { "<p class=\"meta\">This article has no content.</p>" }
     val attachments = if (files.isEmpty()) "" else files.joinToString("", "<h2 class=\"files\">Attachments</h2>") { f ->
         val name = escapeHtml(f.name)
-        if (f.url != null) "<a class=\"file\" href=\"${escapeHtml(f.url)}\">$name</a>"
-        else "<div class=\"file\">$name<br><small>Not available: this link points at another server</small></div>"
+        val icon = "<span class=\"ico\">&#9776;</span>"
+        if (f.url != null) "<a class=\"file\" href=\"${escapeHtml(f.url)}\">$icon<span>$name<br><small>Tap to open</small></span></a>"
+        else "<div class=\"file\">$icon<span>$name<br><small>Not available: this link points at another server</small></span></div>"
     }
     return """<html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,7 +48,9 @@ table { display: block; overflow-x: auto; border-collapse: collapse; max-width: 
 td, th { border: 1px solid ${colors.line}; padding: 8px 10px; text-align: left; overflow-wrap: normal; word-wrap: normal; }
 th { background: ${colors.fill}; }
 h2.files { font-size: 1em; margin-top: 2em; }
-.file { display: block; padding: 14px; margin: 0 0 8px; border: 1px solid ${colors.line}; border-radius: 12px; text-decoration: none; }
+.file { display: flex; align-items: center; gap: 12px; padding: 14px; margin: 0 0 10px; background: ${colors.card}; border-radius: 18px; text-decoration: none; }
+.file small { color: ${colors.muted}; }
+.ico { flex: none; width: 44px; height: 44px; line-height: 44px; text-align: center; border-radius: 12px; background: ${colors.fill}; }
 </style></head><body>
 <div class="article">
 <h1 class="title">${escapeHtml(title)}</h1>
