@@ -7,3 +7,5 @@
 | Drawer | Profile, dark mode and sign out stay pinned under a divider | app |
 | Tickets | Search box stays in the header; mockup shows a search icon | app |
 | Tickets | No count on the "Open" chip (the list is paged); cards show client and assignee | app |
+| Ticket | Change Status is still a bottom sheet (with icons), not a dialog | app |
+| Ticket | Bottom buttons are Reply to Client and Add Note; Resolve is a tile, as drawn | plan |

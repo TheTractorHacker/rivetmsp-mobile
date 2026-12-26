@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.components.RivetCard
+import com.foleyit.itflow.ui.components.RivetChip
+import com.foleyit.itflow.ui.theme.brand
 import androidx.compose.ui.platform.LocalContext
 import com.foleyit.itflow.data.local.ReplyDraft
 import com.foleyit.itflow.ITFlowApplication
@@ -101,7 +104,7 @@ internal fun ReplySheet(
         statuses.filter { it.name != "New" && it.name != "Closed" }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier
             .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState())
@@ -120,18 +123,8 @@ internal fun ReplySheet(
             Spacer(Modifier.height(12.dp))
             // Internal note / public reply toggle
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !isPublic,
-                    onClick = { onPublicChange(false) },
-                    label = { Text("Internal note") },
-                    leadingIcon = { Icon(Icons.Outlined.Lock, null, Modifier.size(16.dp)) }
-                )
-                FilterChip(
-                    selected = isPublic,
-                    onClick = { onPublicChange(true) },
-                    label = { Text("Public reply") },
-                    leadingIcon = { Icon(Icons.Outlined.Forum, null, Modifier.size(16.dp)) }
-                )
+                RivetChip("Internal note", !isPublic, { onPublicChange(false) }, Icons.Outlined.Lock)
+                RivetChip("Public reply", isPublic, { onPublicChange(true) }, Icons.Outlined.Forum)
             }
             if (isPublic) {
                 Spacer(Modifier.height(4.dp))
@@ -141,18 +134,8 @@ internal fun ReplySheet(
             Spacer(Modifier.height(12.dp))
             // Remote / On-Site toggle
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !onsite,
-                    onClick = { onOnsiteChange(false) },
-                    label = { Text("Remote") },
-                    leadingIcon = { Icon(Icons.Outlined.Wifi, null, Modifier.size(16.dp)) }
-                )
-                FilterChip(
-                    selected = onsite,
-                    onClick = { onOnsiteChange(true) },
-                    label = { Text("On-Site") },
-                    leadingIcon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(16.dp)) }
-                )
+                RivetChip("Remote", !onsite, { onOnsiteChange(false) }, Icons.Outlined.Wifi)
+                RivetChip("On-Site", onsite, { onOnsiteChange(true) }, Icons.Outlined.LocationOn)
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
@@ -178,17 +161,9 @@ internal fun ReplySheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
-                    FilterChip(
-                        selected = selectedStatusId == null,
-                        onClick = { onStatusChange(null) },
-                        label = { Text("No change") }
-                    )
+                    RivetChip("No change", selectedStatusId == null, { onStatusChange(null) })
                     statusOptions.forEach { s ->
-                        FilterChip(
-                            selected = selectedStatusId == s.id,
-                            onClick = { onStatusChange(s.id) },
-                            label = { Text(s.name) }
-                        )
+                        RivetChip(s.name, selectedStatusId == s.id, { onStatusChange(s.id) })
                     }
                 }
             }
@@ -218,7 +193,8 @@ internal fun ReplySheet(
                             onSubmit(draft, if (isPublic) "reply" else "note", timeWorked, onsite, selectedStatusId)
                         }
                     },
-                    enabled = draft.isNotBlank() && !sending
+                    enabled = draft.isNotBlank() && !sending,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader),
                 ) {
                     if (sending) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -260,43 +236,6 @@ internal fun TimeStepper(label: String, value: Int, step: Int, range: IntRange, 
     }
 }
 
-@Composable
-internal fun InfoRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    text: String,
-    actionLabel: String? = null,
-    alert: Boolean = false,
-    onClick: (() -> Unit)? = null,
-) {
-    val tappable = onClick != null
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
-                        .heightIn(min = 48.dp)
-                } else Modifier.padding(bottom = 6.dp)
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, modifier = Modifier.size(15.dp),
-            tint = when {
-                alert -> MaterialTheme.colorScheme.error
-                tappable -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.outline
-            })
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (alert) FontWeight.SemiBold else null,
-            color = when {
-                alert -> MaterialTheme.colorScheme.error
-                tappable -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onSurface
-            })
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReplyCard(reply: TicketReply, ticketId: Int, onDeleted: () -> Unit, onDeleteFailed: (String) -> Unit = {}) {
@@ -328,17 +267,8 @@ internal fun ReplyCard(reply: TicketReply, ticketId: Int, onDeleted: () -> Unit,
         )
     }
 
-    Surface(
-        color = if (isNote) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        shape = MaterialTheme.shapes.medium,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isNote) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
-            else MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+    RivetCard {
+        Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -419,8 +349,8 @@ internal fun ReplyBadge(
 internal fun ChargesCard(cr: ChargesResponse?, onSaveCharge: ((name: String, desc: String, qty: Double, price: Double) -> Unit)? = null) {
     val currency = NumberFormat.getCurrencyInstance(Locale.US)
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(16.dp)) {
+    RivetCard {
+        Column {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("Charges", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -506,8 +436,8 @@ internal fun WorksheetsCard(
     onDeleteOuttake: ((Int) -> Unit)? = null,
     onToggleWorksheetComplete: ((Int, Boolean) -> Unit)? = null
 ) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(16.dp)) {
+    RivetCard {
+        Column {
             // ── Worksheets ───────────────────────────────────────────────
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
@@ -843,7 +773,7 @@ internal fun QtyStepper(value: Int, onChange: (Int) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OuttakeSheet(onDismiss: () -> Unit, onCreate: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.padding(horizontal = 24.dp).navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -894,7 +824,7 @@ internal fun SelectTemplateSheet(
         templates = runCatching { ApiClient.service().getWorksheetTemplates() }.getOrDefault(emptyList())
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding()) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))

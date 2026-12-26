@@ -50,6 +50,23 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     ) { ButtonLabel(text, icon) }
 }
 
+/** A choice chip used in sheets and forms. */
+@Composable
+fun RivetChip(label: String, selected: Boolean, onClick: () -> Unit, icon: ImageVector? = null) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (icon == null) null else ({ Icon(icon, null, Modifier.size(16.dp)) }),
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.brand.header,
+            selectedLabelColor = MaterialTheme.brand.onHeader,
+            selectedLeadingIconColor = MaterialTheme.brand.onHeader,
+        ),
+    )
+}
+
 @Preview
 @Composable
 private fun RivetButtonsPreview() {

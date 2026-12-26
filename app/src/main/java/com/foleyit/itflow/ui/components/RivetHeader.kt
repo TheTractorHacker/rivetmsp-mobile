@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -80,6 +81,12 @@ fun RivetHeader(
             }
         }
     }
+}
+
+/** Keeps the status bar dark once a scrolling header has moved away. */
+@Composable
+fun StatusBarScrim() {
+    Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.brand.header))
 }
 
 /** Filter or tab chips drawn on the header. The selected chip is kept in view. */

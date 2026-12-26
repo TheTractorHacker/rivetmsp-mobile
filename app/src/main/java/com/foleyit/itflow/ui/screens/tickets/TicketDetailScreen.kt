@@ -1,5 +1,18 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.components.ActionTile
+import com.foleyit.itflow.ui.components.KeyValue
+import com.foleyit.itflow.ui.components.KeyValueCard
+import com.foleyit.itflow.ui.components.PrimaryButton
+import com.foleyit.itflow.ui.components.RivetCard
+import com.foleyit.itflow.ui.components.RivetHeader
+import com.foleyit.itflow.ui.components.RivetPill
+import com.foleyit.itflow.ui.components.SecondaryButton
+import com.foleyit.itflow.ui.components.StatusBarScrim
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.toneForPriority
+import com.foleyit.itflow.ui.theme.brand
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import com.foleyit.itflow.data.local.ReplyDraft
 import com.foleyit.itflow.ITFlowApplication
@@ -274,7 +287,7 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
     }
 
     if (showStatusPicker && statuses.isNotEmpty()) {
-        ModalBottomSheet(onDismissRequest = { showStatusPicker = false }) {
+        ModalBottomSheet(onDismissRequest = { showStatusPicker = false }, containerColor = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp).navigationBarsPadding()) {
                 Text("Change Status", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
@@ -295,7 +308,7 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                             }
                         },
                         color = if (isCurrentStatus) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.surface,
+                                else MaterialTheme.colorScheme.background,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -332,166 +345,154 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { state?.getOrNull()?.let { Text("#${it.number}") } ?: Text("Ticket") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { navController.navigate(Screen.TicketChat.go(id)) }) {
-                        Icon(Icons.Outlined.Forum, "Live Chat")
-                    }
-                    IconButton(onClick = {
-                        val t = state?.getOrNull()
-                        if (timerRunning) WorkClock.pause(id)
-                        else if (t != null) WorkClock.start(id, t.number, t.subject, t.client)
-                    }) {
-                        Icon(
-                            if (timerRunning) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
-                            "Timer",
-                            tint = if (timerRunning) MaterialTheme.colorScheme.primary
-                                   else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            )
-        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            Surface(shadowElevation = 4.dp) {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .navigationBarsPadding(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (!isResolved && closedStatusId != null) {
-                        OutlinedButton(
-                            onClick = { showResolveConfirm = true },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp)); Text("Resolve")
-                        }
-                    }
-                    Button(
-                        onClick = { showReply = true },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.AutoMirrored.Outlined.StickyNote2, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp)); Text("Add Note")
-                    }
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SecondaryButton(
+                    "Reply to Client",
+                    { replyPublic = true; showReply = true },
+                    Modifier.weight(1f),
+                    Icons.Outlined.Forum,
+                )
+                PrimaryButton(
+                    "Add Note",
+                    { replyPublic = false; showReply = true },
+                    Modifier.weight(1f),
+                    Icons.AutoMirrored.Outlined.StickyNote2,
+                )
             }
         }
     ) { padding ->
-        when {
-            state == null -> LoadingScreen()
-            state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
-            else -> {
-                val ticket = state!!.getOrThrow()
+        val loaded = state?.getOrNull()
+        if (loaded == null) {
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                RivetHeader("Ticket", onBack = { navController.popBackStack() })
+                val failure = state?.exceptionOrNull()
+                if (failure == null) LoadingScreen() else ErrorScreen(userMessage(failure), onRetry = ::load)
+            }
+        } else {
+            val ticket = loaded
+            val overdue = isOverdue(isResolved, ticket.dueAt, ticket.resolvedAt,
+                java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
+            val toggleTimer = {
+                if (timerRunning) WorkClock.pause(id)
+                else WorkClock.start(id, ticket.number, ticket.subject, ticket.client)
+                Unit
+            }
+            Box(Modifier.fillMaxSize().padding(padding)) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    item {
+                        RivetHeader(
+                            "Ticket #${ticket.number}",
+                            onBack = { navController.popBackStack() },
+                            actions = {
+                                IconButton(onClick = { navController.navigate(Screen.TicketChat.go(id)) }) {
+                                    Icon(Icons.Outlined.Forum, "Live Chat")
+                                }
+                            },
+                        ) {
+                            Text(ticket.subject, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            val who = listOfNotNull(ticket.client, ticket.contactName).filter { it.isNotBlank() }
+                            if (who.isNotEmpty()) {
+                                Text(who.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.brand.headerMuted)
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ticket.status?.let { status ->
+                                    Box(Modifier.clickable(onClickLabel = "Change Status") { showStatusPicker = true }) {
+                                        RivetPill("$status ▾", Tone.Blue)
+                                    }
+                                }
+                                ticket.priority?.takeIf { it.isNotBlank() }?.let { RivetPill(it, toneForPriority(it)) }
+                                if (overdue) RivetPill("Overdue", Tone.Red)
+                                if (ticket.billable) RivetPill("Billable", Tone.Violet)
+                            }
+                        }
+                    }
+
+                    item {
+                        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val tile = Modifier.weight(1f)
+                            ActionTile(
+                                if (timerRunning) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
+                                "Timer", toggleTimer, tile,
+                            )
+                            ticket.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
+                                ActionTile(Icons.Outlined.Phone, "Call", {
+                                    openContact(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+                                }, tile)
+                            }
+                            ticket.contactEmail?.takeIf { it.isNotBlank() }?.let { email ->
+                                ActionTile(Icons.Outlined.Email, "Email", {
+                                    openContact(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
+                                }, tile)
+                            }
+                            if (!isResolved && closedStatusId != null) {
+                                ActionTile(Icons.Outlined.CheckCircle, "Resolve", { showResolveConfirm = true }, tile)
+                            }
+                        }
+                    }
+
                     // Timer bar
                     if (session != null) {
                         item {
-                            Surface(color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = MaterialTheme.shapes.medium) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            Surface(color = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader,
+                                shape = RoundedCornerShape(18.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Outlined.Timer, null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    Icon(Icons.Outlined.Timer, null)
                                     Spacer(Modifier.width(8.dp))
                                     Text(timerDisplay, fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = MaterialTheme.typography.titleLarge.fontSize,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        fontSize = MaterialTheme.typography.titleLarge.fontSize)
                                     Spacer(Modifier.weight(1f))
-                                    TextButton(onClick = { WorkClock.stop(id) }) { Text("Discard") }
-                                    TextButton(onClick = { showReply = true }) { Text("Log Time") }
+                                    val button = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.brand.onHeader)
+                                    TextButton(onClick = { WorkClock.stop(id) }, colors = button) { Text("Discard") }
+                                    TextButton(onClick = { showReply = true }, colors = button) { Text("Log Time") }
                                 }
                             }
                         }
                     }
 
-                    // Header card
                     item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.padding(16.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    PriorityBadge(ticket.priority)
-                                    ticket.status?.let { status ->
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.secondaryContainer,
-                                            shape = MaterialTheme.shapes.small,
-                                            onClick = { showStatusPicker = true }
-                                        ) {
-                                            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically) {
-                                                Text(status, style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer)
-                                                Spacer(Modifier.width(4.dp))
-                                                Icon(Icons.Outlined.ArrowDropDown, null,
-                                                    modifier = Modifier.size(14.dp),
-                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                                            }
-                                        }
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    if (ticket.billable) {
-                                        Surface(color = MaterialTheme.colorScheme.tertiaryContainer,
-                                            shape = MaterialTheme.shapes.small) {
-                                            Text("Billable", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer)
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.height(12.dp))
-                                Text(ticket.subject, style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.height(12.dp))
-                                ticket.client?.takeIf { it.isNotBlank() }?.let { InfoRow(Icons.Outlined.Business, it) }
-                                ticket.assignedTo?.takeIf { it.isNotBlank() }?.let { InfoRow(Icons.Outlined.PersonOutline, "Assigned: $it") }
-                                ticket.contactName?.takeIf { it.isNotBlank() }?.let { InfoRow(Icons.Outlined.ContactPage, it) }
-                                ticket.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                    InfoRow(Icons.Outlined.Phone, phone, actionLabel = "Call") {
-                                        openContact(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
-                                    }
-                                }
-                                ticket.contactEmail?.takeIf { it.isNotBlank() }?.let { email ->
-                                    InfoRow(Icons.Outlined.Email, email, actionLabel = "Email") {
-                                        openContact(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
-                                    }
-                                }
-                                ticket.dueAt?.takeIf { it.isNotBlank() }?.let { due ->
-                                    val overdue = isOverdue(isResolved, due, ticket.resolvedAt,
-                                        java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
-                                            .format(java.util.Date()))
-                                    InfoRow(Icons.Outlined.Schedule,
-                                        (if (overdue) "Overdue: " else "Due: ") + fmtDate(due), alert = overdue)
-                                }
-                                ticket.createdAt?.let { InfoRow(Icons.Outlined.CalendarToday, "Opened: ${fmtDate(it)}") }
+                        val rows = buildList {
+                            ticket.assignedTo?.takeIf { it.isNotBlank() }?.let { add(KeyValue("Assigned", it)) }
+                            ticket.dueAt?.takeIf { it.isNotBlank() }?.let {
+                                add(KeyValue("Due", fmtDate(it), if (overdue) Tone.Red else null))
+                            }
+                            ticket.createdAt?.let { add(KeyValue("Opened", fmtDate(it))) }
+                            ticket.contactPhone?.takeIf { it.isNotBlank() }?.let { phone ->
+                                add(KeyValue("Phone", phone) {
+                                    openContact(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+                                })
+                            }
+                            ticket.contactEmail?.takeIf { it.isNotBlank() }?.let { email ->
+                                add(KeyValue("Email", email) {
+                                    openContact(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
+                                })
                             }
                         }
+                        if (rows.isNotEmpty()) Box(Modifier.padding(horizontal = 16.dp)) { KeyValueCard(rows) }
                     }
 
                     // Description
                     if (!ticket.details.isNullOrBlank()) {
                         item {
-                            Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text("Description", style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(stripHtml(ticket.details))
-                                }
+                            RivetCard(Modifier.padding(horizontal = 16.dp)) {
+                                Text("Description", style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(8.dp))
+                                Text(stripHtml(ticket.details))
                             }
                         }
                     }
@@ -500,8 +501,8 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                         item {
                             Surface(
                                 color = MaterialTheme.colorScheme.errorContainer,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.fillMaxWidth()
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                             ) {
                                 Row(
                                     Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
@@ -521,18 +522,18 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
 
                     // Charges
                     item {
-                        ChargesCard(charges, onSaveCharge = { name, desc, qty, price ->
+                        Box(Modifier.padding(horizontal = 16.dp)) { ChargesCard(charges, onSaveCharge = { name, desc, qty, price ->
                             scope.launch {
                                 runCatching { ApiClient.service().addCharge(id, AddChargeRequest(name, desc, qty, price)) }
                                     .onSuccess { load() }
                                     .onFailure { snackbar.showSnackbar("Failed to add charge: ${userMessage(it)}") }
                             }
-                        })
+                        }) }
                     }
 
                     // Worksheets + Outtake Forms (separate sections)
                     item {
-                        WorksheetsCard(
+                        Box(Modifier.padding(horizontal = 16.dp)) { WorksheetsCard(
                             worksheets = worksheets,
                             outtakes = outtakes,
                             navController = navController,
@@ -559,30 +560,31 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                                         .onFailure { snackbar.showSnackbar("Failed to delete outtake form: ${userMessage(it)}") }
                                 }
                             }
-                        )
+                        ) }
                     }
 
                     // Reply count header
                     if (ticket.replies.isNotEmpty()) {
                         item {
                             Text("${ticket.replies.size} ${if (ticket.replies.size == 1) "reply" else "replies"}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 4.dp))
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                         }
                     }
 
                     // Replies
                     items(ticket.replies) { reply ->
-                        ReplyCard(
+                        Box(Modifier.padding(horizontal = 16.dp)) { ReplyCard(
                             reply, ticketId = id,
                             onDeleted = { refresh++ },
                             onDeleteFailed = { msg ->
                                 scope.launch { snackbar.showSnackbar("Failed to delete: $msg") }
                             }
-                        )
+                        ) }
                     }
                 }
+                StatusBarScrim()
             }
         }
     }

@@ -74,7 +74,8 @@ private val ROOT_ROUTES = setOf(
 )
 
 // Screens that draw their own header, with their title and filters in it.
-private val OWN_HEADER_ROUTES = setOf(Screen.Dashboard.route, Screen.Tickets.route, Screen.TicketList.route)
+private val OWN_HEADER_ROUTES = setOf(Screen.Dashboard.route, Screen.Tickets.route, Screen.TicketList.route,
+    Screen.TicketDetail.route)
 
 // The 5 true root screens — only these show the floating bottom nav (the rest of ROOT_ROUTES
 // gets the brand top bar but is reached via the drawer, not a persistent tab).

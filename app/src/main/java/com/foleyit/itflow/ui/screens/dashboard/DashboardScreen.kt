@@ -36,6 +36,7 @@ import com.foleyit.itflow.ui.components.RivetCard
 import com.foleyit.itflow.ui.components.RivetTicketCard
 import com.foleyit.itflow.ui.components.RootHeader
 import com.foleyit.itflow.ui.components.StatTile
+import com.foleyit.itflow.ui.components.StatusBarScrim
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.theme.brand
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -243,8 +244,7 @@ fun DashboardScreen(navController: NavController) {
                 }
             }
         }
-        // Keeps the status bar dark once the header has scrolled away.
-        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.brand.header))
+        StatusBarScrim()
     }
 }
 
