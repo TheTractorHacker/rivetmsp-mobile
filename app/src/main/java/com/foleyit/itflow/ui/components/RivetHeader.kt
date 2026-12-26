@@ -9,6 +9,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -90,23 +93,54 @@ fun HeaderChips(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
     LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(options) { index, label ->
-            val on = index == selected
-            Surface(
-                onClick = { onSelect(index) },
-                modifier = Modifier.semantics { this.selected = on },
-                shape = CircleShape,
-                color = if (on) Color.White else MaterialTheme.brand.headerTile,
-                contentColor = if (on) MaterialTheme.brand.header else MaterialTheme.brand.onHeader,
-            ) {
-                Text(
-                    label,
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                )
+            HeaderChip(label, index == selected) { onSelect(index) }
+        }
+    }
+}
+
+@Composable
+fun HeaderChip(label: String, selected: Boolean, leading: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.semantics { this.selected = selected },
+        shape = CircleShape,
+        color = if (selected) Color.White else MaterialTheme.brand.headerTile,
+        contentColor = if (selected) MaterialTheme.brand.header else MaterialTheme.brand.onHeader,
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1)
+            if (leading != null) {
+                Spacer(Modifier.width(6.dp))
+                leading()
             }
         }
     }
+}
+
+/** The search box that sits in a header. */
+@Composable
+fun HeaderSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    val container = with(MaterialTheme.colorScheme) {
+        if (background.luminance() < 0.5f) surfaceContainer else surfaceContainerLowest
+    }
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = { Text(placeholder, maxLines = 1) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) },
+        trailingIcon = if (value.isEmpty()) null else {
+            { IconButton(onClick = { onValueChange("") }) { Icon(Icons.Outlined.Clear, "Clear search", Modifier.size(18.dp)) } }
+        },
+        singleLine = true,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = container,
+            unfocusedContainerColor = container,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
 }
 
 @Preview

@@ -73,6 +73,9 @@ private val ROOT_ROUTES = setOf(
     Screen.Alerts.route
 )
 
+// Screens that draw their own header, with their title and filters in it.
+private val OWN_HEADER_ROUTES = setOf(Screen.Dashboard.route, Screen.Tickets.route, Screen.TicketList.route)
+
 // The 5 true root screens — only these show the floating bottom nav (the rest of ROOT_ROUTES
 // gets the brand top bar but is reached via the drawer, not a persistent tab).
 private val BOTTOM_NAV_ROUTES = bottomNavItems.map { it.screen.route }.toSet()
@@ -215,7 +218,7 @@ fun MainScreen(
         userName = userName,
     )
     // Screens under a header draw behind the status bar themselves.
-    val underHeader = currentRoute in ROOT_ROUTES
+    val underHeader = currentRoute in ROOT_ROUTES || currentRoute in OWN_HEADER_ROUTES
 
     androidx.compose.runtime.CompositionLocalProvider(com.foleyit.itflow.ui.components.LocalRootChrome provides chrome) {
     ModalNavigationDrawer(
@@ -241,8 +244,7 @@ fun MainScreen(
             ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
         } else ScaffoldDefaults.contentWindowInsets,
         topBar = {
-            // Home draws its own header, with the greeting and numbers in it.
-            if (underHeader && currentRoute != Screen.Dashboard.route) com.foleyit.itflow.ui.components.RootHeader()
+            if (currentRoute in ROOT_ROUTES && currentRoute !in OWN_HEADER_ROUTES) com.foleyit.itflow.ui.components.RootHeader()
         },
         bottomBar = {
             Column {
@@ -298,17 +300,7 @@ fun MainScreen(
                 val preset = com.foleyit.itflow.ui.screens.tickets.TicketPreset.entries
                     .firstOrNull { p -> p.name == it.arguments?.getString("preset") }
                     ?: com.foleyit.itflow.ui.screens.tickets.TicketPreset.ALL_OPEN
-                Column {
-                    TopAppBar(
-                        title = { Text(preset.title) },
-                        navigationIcon = {
-                            IconButton(onClick = { navController.popBackStack() }) {
-                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back")
-                            }
-                        }
-                    )
-                    TicketsScreen(navController, preset)
-                }
+                TicketsScreen(navController, preset)
             }
             composable(Screen.TicketDetail.route) {
                 TicketDetailScreen(it.arguments?.getString("id")?.toIntOrNull() ?: 0, navController)

@@ -1,10 +1,5 @@
 package com.foleyit.itflow.ui.screens.tickets
 
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -19,10 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.foleyit.itflow.data.api.ApiClient
@@ -30,14 +22,17 @@ import com.foleyit.itflow.data.api.SavedTicketView
 import com.foleyit.itflow.data.api.TicketCategory
 import com.foleyit.itflow.data.api.TicketSummary
 import com.foleyit.itflow.ui.components.EmptyScreen
+import com.foleyit.itflow.ui.components.HeaderChip
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RivetHeader
+import com.foleyit.itflow.ui.components.RivetTicketCard
+import com.foleyit.itflow.ui.components.RootHeader
 import com.foleyit.itflow.ui.components.ErrorScreen
 import com.foleyit.itflow.ui.components.LoadMoreRow
 import com.foleyit.itflow.ui.components.LoadingScreen
 import com.foleyit.itflow.ui.components.SectionLabel
 import com.foleyit.itflow.ui.components.pressScale
 import com.foleyit.itflow.ui.navigation.Screen
-import com.foleyit.itflow.ui.theme.forPriority
-import com.foleyit.itflow.ui.theme.statusColors
 import com.foleyit.itflow.ui.util.fmtDate
 import com.foleyit.itflow.ui.util.PullToRefreshList
 import com.foleyit.itflow.ui.util.rememberPagedList
@@ -102,65 +97,37 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 onClick = { navController.navigate(Screen.CreateTicket.go()) },
                 modifier = Modifier.pressScale(0.90f),
-            ) {
-                Icon(Icons.Outlined.Add, "New Ticket")
-            }
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = CircleShape,
+                icon = { Icon(Icons.Outlined.Add, null) },
+                text = { Text("New Ticket") },
+            )
         }
     ) { scaffoldPadding ->
-    // Only use bottom padding — top is handled by the outer MainScreen Scaffold
+    // Only use bottom padding — the header handles the top
     Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
-        // Compact search + Mine filter
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it; list.onSearchChanged(it) },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Search", style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
-                leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
-                trailingIcon = {
-                    if (search.isNotEmpty()) {
-                        IconButton(onClick = { search = ""; list.onSearchChanged("") }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Outlined.Clear, "Clear search", Modifier.size(16.dp))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                textStyle = MaterialTheme.typography.bodyMedium
-            )
-            if (preset == null) {
-                FilterChip(
-                    selected = mineOnly,
-                    onClick = { mineOnly = !mineOnly },
-                    label = { Text("Mine", style = MaterialTheme.typography.labelMedium) }
-                )
-                Box {
-                    IconButton(onClick = { showFilterSheet = true }) {
-                        Icon(Icons.Outlined.Tune, "Filters")
-                    }
-                    if (filtersActive) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 8.dp, end = 8.dp)
-                                .size(8.dp)
-                                .background(MaterialTheme.colorScheme.error, CircleShape)
-                        )
-                    }
+        val headerContent: @Composable ColumnScope.() -> Unit = {
+            HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (preset == null) {
+                    HeaderChip("Open", selectedTab == 0) { selectedTab = 0 }
+                    HeaderChip("Closed", selectedTab == 1) { selectedTab = 1 }
+                    HeaderChip("Mine", mineOnly) { mineOnly = !mineOnly }
                 }
+                HeaderChip(
+                    "Filters",
+                    showFilterSheet || filtersActive,
+                    leading = { Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp)) },
+                ) { showFilterSheet = true }
                 if (savedViews.isNotEmpty()) {
                     Box {
-                        IconButton(onClick = { showViewsMenu = true }) {
-                            Icon(Icons.Outlined.BookmarkBorder, "Saved Views")
-                        }
+                        HeaderChip("Saved Views", false) { showViewsMenu = true }
                         DropdownMenu(expanded = showViewsMenu, onDismissRequest = { showViewsMenu = false }) {
                             savedViews.forEach { view ->
                                 DropdownMenuItem(
@@ -173,6 +140,8 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                 }
             }
         }
+        if (preset == null) RootHeader("Tickets", headerContent)
+        else RivetHeader(preset.title, onBack = { navController.popBackStack() }, content = headerContent)
 
         activeView?.takeIf { preset == null }?.let { view ->
             Row(
@@ -189,43 +158,6 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                             color = MaterialTheme.colorScheme.onSecondaryContainer)
                         IconButton(onClick = { activeView = null }, modifier = Modifier.size(28.dp)) {
                             Icon(Icons.Outlined.Close, "Clear view", Modifier.size(14.dp))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Segmented pill control for Open/Closed
-        if (preset == null) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Row(modifier = Modifier.padding(4.dp)) {
-                    listOf("Open" to 0, "Closed" to 1).forEach { (label, index) ->
-                        val selected = selectedTab == index
-                        Surface(
-                            selected = selected,
-                            onClick = { selectedTab = index },
-                            shape = MaterialTheme.shapes.extraLarge,
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                            else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
                 }
@@ -404,61 +336,17 @@ LazyColumn(
     } // end Scaffold
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TicketCard(ticket: TicketSummary, closed: Boolean = false, onClick: () -> Unit) {
-    val priorityColor = MaterialTheme.statusColors.forPriority(ticket.priority)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val overdue = isOverdue(closed, ticket.dueAt, ticket.resolvedAt,
         java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()))
-    Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, onClick = onClick) {
-        // The bar is drawn behind the row so it follows the card height without an intrinsic
-        // measurement, which would cut off a due date that wraps to a second line.
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .drawBehind {
-                    val width = 4.dp.toPx()
-                    drawRoundRect(
-                        color = priorityColor,
-                        topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, 0f),
-                        size = Size(width, size.height),
-                        cornerRadius = CornerRadius(width / 2),
-                    )
-                }
-                .then(
-                    ticket.priority?.takeIf { it.isNotBlank() }
-                        ?.let { Modifier.semantics { contentDescription = "Priority $it" } } ?: Modifier
-                )
-                .padding(start = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    listOfNotNull("#${ticket.number}", ticket.assignedTo?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(ticket.subject, style = MaterialTheme.typography.titleSmall, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(6.dp))
-                // Client and due date wrap onto two lines instead of squeezing each other.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!ticket.client.isNullOrBlank()) {
-                        Text(ticket.client, style = MaterialTheme.typography.bodySmall, color = muted)
-                    }
-                    ticket.dueAt?.takeIf { it.isNotBlank() }?.let { due ->
-                        Text(
-                            (if (overdue) "Overdue " else "Due ") + fmtDate(due),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = if (overdue) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (overdue) MaterialTheme.colorScheme.error else muted,
-                        )
-                    }
-                }
-            }
-            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
-        }
-    }
+    RivetTicketCard(
+        number = "${ticket.number}",
+        subject = ticket.subject,
+        detail = listOfNotNull(ticket.client, ticket.assignedTo).filter { it.isNotBlank() }.joinToString(" · "),
+        due = ticket.dueAt?.takeIf { it.isNotBlank() }?.let { (if (overdue) "Overdue " else "Due ") + fmtDate(it) },
+        overdue = overdue,
+        priority = ticket.priority,
+        onClick = onClick,
+    )
 }
