@@ -358,7 +358,7 @@ fun ProfileScreen(
                 onBack = { navController.popBackStack() },
                 content = if (loading) null else ({
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RivetBadge(Tone.Blue) { Text(name.firstOrNull()?.uppercaseChar()?.toString() ?: "?") }
+                        RivetBadge(Tone.Blue) { Text(com.foleyit.itflow.ui.util.initialOf(name)) }
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(name.ifBlank { "Your Name" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
