@@ -53,7 +53,7 @@ fun UnreadDot(modifier: Modifier = Modifier) {
 @Composable
 private fun DrawerLeadingIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, showDot: Boolean = false) {
     Box {
-        Icon(icon, null)
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
         if (showDot) {
             UnreadDot(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp))
         }
@@ -91,9 +91,10 @@ fun AppDrawerContent(
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    userEmail.ifBlank { "Signed in" }, style = MaterialTheme.typography.bodySmall,
+                    userEmail.ifBlank { "No email on file" }, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.brand.headerMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                Text("Signed in · Account", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
             }
         }
         // Scrollable middle section — everything below (Profile/dark-mode/Sign out) must stay
@@ -178,14 +179,14 @@ fun AppDrawerContent(
                 .padding(horizontal = 24.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(if (isDarkMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode, null)
+            Icon(if (isDarkMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(20.dp))
             Text("Dark mode", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Switch(checked = isDarkMode, onCheckedChange = onToggleDarkMode)
         }
         NavigationDrawerItem(
-            label = { Text("Sign out", color = MaterialTheme.colorScheme.error) },
-            icon = { Icon(Icons.AutoMirrored.Outlined.Logout, null, tint = MaterialTheme.colorScheme.error) },
+            label = { Text("Sign out") },
+            icon = { DrawerLeadingIcon(Icons.AutoMirrored.Outlined.Logout) },
             selected = false, onClick = onSignOut, modifier = DrawerItemPadding,
         )
         Spacer(Modifier.height(12.dp))

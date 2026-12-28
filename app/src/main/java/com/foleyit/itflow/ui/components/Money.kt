@@ -24,11 +24,16 @@ fun AmountAndStatus(amount: String, status: String?, statusColor: Color) {
         Text(amount, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         if (!status.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
-                Text(status, Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelSmall, color = statusColor)
-            }
+            StatusTag(status, statusColor)
         }
+    }
+}
+
+@Composable
+fun StatusTag(status: String, statusColor: Color) {
+    Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
+        Text(status, Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall, color = statusColor)
     }
 }
 

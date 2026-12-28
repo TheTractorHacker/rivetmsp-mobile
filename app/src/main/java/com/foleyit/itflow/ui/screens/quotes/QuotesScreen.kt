@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.components.financialTone
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.StatusTag
+import com.foleyit.itflow.ui.util.fmtDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,10 +49,14 @@ LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = 
                         val statusColor = MaterialTheme.statusColors.forFinancialStatus(q.status)
                         RivetListCard(
                             title = q.subject ?: "",
-                            lines = listOf(q.client.orEmpty(), q.date.orEmpty()),
+                            lines = listOf(
+                                listOf(q.client.orEmpty(), fmtDate(q.date)).filter { it.isNotBlank() }.joinToString(" · "),
+                                currency.format(q.total ?: 0.0),
+                            ),
+                            tone = financialTone(q.status) ?: Tone.Blue,
                             badge = { Icon(Icons.Outlined.RequestQuote, null) },
                             onClick = { navController.navigate(Screen.QuoteDetail.go(q.id)) },
-                            trailing = { AmountAndStatus(currency.format(q.total ?: 0.0), q.status, statusColor) },
+                            trailing = q.status?.takeIf { it.isNotBlank() }?.let { s -> { StatusTag(s, statusColor) } },
                         )
                     }
                     if (ls.hasMore) {

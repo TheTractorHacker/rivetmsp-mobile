@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.profile
 
+import androidx.compose.material.icons.outlined.Close
 import com.foleyit.itflow.ui.components.DialogButton
 import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
@@ -289,13 +290,16 @@ fun ProfileScreen(
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Change Password",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Change Password",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f))
+                    IconButton(onClick = { showChangePasswordSheet = false }) { Icon(Icons.Outlined.Close, "Close") }
+                }
                 Text("Leave blank to keep your current password",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline)
-                HorizontalDivider()
                 RivetTextField(
                     value = currentPass,
                     onValueChange = { currentPass = it },
@@ -386,11 +390,9 @@ fun ProfileScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
                 // ── Account card ─────────────────────────────────────────────
+                ProfileHeading("Account")
                 Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Account",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold)
                         RivetTextField(
                             value = name,
                             onValueChange = { name = it },
@@ -441,13 +443,9 @@ fun ProfileScreen(
 
                 // ── Security & Server card ──────────────────────────────────
                 val biometricEnabled by prefs.biometricLock.collectAsState(initial = false)
+                ProfileHeading("Security & Server")
                 Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                        Text("Security & Server",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(bottom = 12.dp))
-
+                    Column(Modifier.padding(16.dp)) {
                         SettingsRow(
                             icon = Icons.Outlined.Fingerprint,
                             title = "Biometric Lock",
@@ -481,8 +479,12 @@ fun ProfileScreen(
                                     color = MaterialTheme.colorScheme.primary)
                             }
                         )
-                        Spacer(Modifier.height(8.dp))
+                    }
+                }
 
+                ProfileHeading("Notifications")
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.padding(16.dp)) {
                         SettingsRow(
                             icon = Icons.Outlined.Notifications,
                             title = "Notifications",
@@ -502,13 +504,9 @@ fun ProfileScreen(
 
                 // ── Appearance card ──────────────────────────────────────────
                 val colorSeedId by prefs.colorSeed.collectAsState(initial = ColorSeed.DEFAULT.id)
+                ProfileHeading("Appearance")
                 Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                        Text("Appearance",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(bottom = 12.dp))
-
+                    Column(Modifier.padding(16.dp)) {
                         SettingsRow(
                             icon = Icons.Outlined.Palette,
                             title = "Theme",
@@ -541,34 +539,27 @@ fun ProfileScreen(
                     }
                 }
 
-                Text(
-                    "Reports, Knowledge Base, Credentials, Quotes, Invoices, and Expenses are in the menu",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                // ── Sign out ─────────────────────────────────────────────────
                 Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.padding(16.dp)) {
-                        SettingsRow(
-                            icon = Icons.AutoMirrored.Outlined.Logout,
-                            title = "Sign Out",
-                            subtitle = "Log out of this account on this device",
-                            iconBg = MaterialTheme.colorScheme.errorContainer,
-                            iconTint = MaterialTheme.colorScheme.error,
-                            titleColor = MaterialTheme.colorScheme.error,
-                            onClick = { showSignOutConfirm = true },
-                            trailing = {}
-                        )
-                    }
+                    Text(
+                        "Reports, Knowledge Base, Credentials, Quotes, Invoices, and Expenses are in the menu",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showSignOutConfirm = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.Logout, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Sign Out")
+                }
 
                 Text(
-                    "RivetMSP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    "Log out of this account on this device · RivetMSP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -577,4 +568,9 @@ fun ProfileScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ProfileHeading(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 }

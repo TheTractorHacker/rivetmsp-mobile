@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.notifications
 
+import com.foleyit.itflow.ui.util.fmtDate
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.RivetListCard
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -104,7 +105,7 @@ private fun NotifItem(n: Notification, onMarkRead: () -> Unit) {
     }
     RivetListCard(
         title = n.message,
-        lines = listOfNotNull(n.timestamp),
+        lines = listOfNotNull(n.timestamp?.let { fmtDate(it) }),
         badge = { Icon(icon, null) },
         trailing = { TextButton(onClick = onMarkRead) { Text("Mark read") } },
     )

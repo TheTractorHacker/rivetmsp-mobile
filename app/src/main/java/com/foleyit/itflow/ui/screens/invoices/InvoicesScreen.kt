@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.invoices
 
+import com.foleyit.itflow.ui.components.financialTone
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.StatusTag
+import com.foleyit.itflow.ui.util.fmtDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,10 +49,15 @@ LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = 
                         val statusColor = MaterialTheme.statusColors.forFinancialStatus(inv.status)
                         RivetListCard(
                             title = "Invoice #${inv.number}",
-                            lines = listOf(inv.client.orEmpty(), "Due ${inv.dueDate ?: ""}"),
+                            lines = listOf(
+                                listOf(inv.client.orEmpty(), fmtDate(inv.dueDate).let { if (it.isBlank()) "" else "Due $it" })
+                                    .filter { it.isNotBlank() }.joinToString(" · "),
+                                currency.format(inv.total ?: 0.0),
+                            ),
+                            tone = financialTone(inv.status) ?: Tone.Blue,
                             badge = { Icon(Icons.AutoMirrored.Outlined.ReceiptLong, null) },
                             onClick = { navController.navigate(Screen.InvoiceDetail.go(inv.id)) },
-                            trailing = { AmountAndStatus(currency.format(inv.total ?: 0.0), inv.status, statusColor) },
+                            trailing = inv.status?.takeIf { it.isNotBlank() }?.let { s -> { StatusTag(s, statusColor) } },
                         )
                     }
                     if (ls.hasMore) {

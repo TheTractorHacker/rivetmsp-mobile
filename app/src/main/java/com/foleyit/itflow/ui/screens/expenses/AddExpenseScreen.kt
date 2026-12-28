@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.expenses
 
+import androidx.compose.ui.text.font.FontWeight
 import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -25,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.foleyit.itflow.data.api.ApiClient
-import com.foleyit.itflow.ui.components.SectionLabel
 import com.foleyit.itflow.ui.util.userMessage
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaType
@@ -87,9 +87,10 @@ fun AddExpenseScreen(onDone: () -> Unit) {
     Scaffold(topBar = { RivetHeader(title = "Add Expense", onBack = onDone) }) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
+                Text("Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionLabel("Details")
                         RivetTextField(
                             value = description,
                             onValueChange = { description = it },
@@ -127,9 +128,10 @@ fun AddExpenseScreen(onDone: () -> Unit) {
                 }
             }
             item {
+                Text("Receipt", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionLabel("Receipt")
                         if (receiptUri != null) {
                             val bmp = remember(receiptUri) {
                                 receiptUri?.let { uri ->

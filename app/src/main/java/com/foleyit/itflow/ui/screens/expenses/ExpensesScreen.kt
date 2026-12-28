@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.expenses
 
+import com.foleyit.itflow.ui.util.fmtDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,7 +61,7 @@ LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = 
                         RivetListCard(
                             title = e.description ?: "",
                             lines = listOf(
-                                listOfNotNull(e.date, e.paymentMethod).filter { it.isNotBlank() }.joinToString(" · "),
+                                listOfNotNull(fmtDate(e.date), e.paymentMethod).filter { it.isNotBlank() }.joinToString(" · "),
                                 e.client.orEmpty(),
                             ),
                             badge = { Icon(if (e.hasReceipt) Icons.AutoMirrored.Outlined.ReceiptLong else Icons.Outlined.Receipt, null) },
