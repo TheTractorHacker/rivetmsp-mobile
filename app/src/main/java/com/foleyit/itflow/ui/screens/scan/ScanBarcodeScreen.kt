@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.scan
 
+import com.foleyit.itflow.ui.components.DialogButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.Manifest
 import android.annotation.SuppressLint
@@ -166,7 +167,7 @@ fun ScanBarcodeScreen(navController: NavController) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = { notFoundCode = null; scanning = true }) { Text("Scan Again") }
+                DialogButton(onClick = { notFoundCode = null; scanning = true }) { Text("Scan Again") }
             },
             dismissButton = {
                 TextButton(onClick = { navController.popBackStack() }) { Text("Cancel") }

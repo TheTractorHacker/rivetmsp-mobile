@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import com.foleyit.itflow.ui.components.RivetChip
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.BorderStroke
@@ -31,18 +35,16 @@ import com.foleyit.itflow.data.api.CreateTicketRequest
 import com.foleyit.itflow.data.api.TicketCategory
 import com.foleyit.itflow.ui.components.SectionLabel
 import com.foleyit.itflow.ui.navigation.Screen
-import com.foleyit.itflow.ui.theme.forPriority
-import com.foleyit.itflow.ui.theme.statusColors
 import com.foleyit.itflow.ui.util.userMessage
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
+fun CreateTicketScreen(navController: NavController, assetId: Int? = null, clientId: Int? = null) {
     var subject by rememberSaveable { mutableStateOf("") }
     var details by rememberSaveable { mutableStateOf("") }
     var priority by rememberSaveable { mutableStateOf("low") }
-    var selectedClientId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedClientId by rememberSaveable { mutableStateOf(clientId) }
     var selectedClientName by rememberSaveable { mutableStateOf("") }
     var clients by remember { mutableStateOf<ClientsResponse?>(null) }
     var showClientPicker by rememberSaveable { mutableStateOf(false) }
@@ -86,6 +88,14 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
     }
 
     // Raised from an asset: show the asset and its client; the server takes the client from the asset.
+    // Opened from a client's page: fetch the name for the already chosen client.
+    LaunchedEffect(clientId) {
+        if (clientId == null || selectedClientName.isNotBlank()) return@LaunchedEffect
+        runCatching { ApiClient.service().getClient(clientId) }.onSuccess {
+            if (selectedClientId == clientId) selectedClientName = it.name
+        }
+    }
+
     LaunchedEffect(assetId) {
         if (assetId == null) return@LaunchedEffect
         runCatching { ApiClient.service().getAsset(assetId) }.onSuccess {
@@ -147,12 +157,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                 Text("Select Client", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("Search clients…") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null) }
-                )
+                HeaderSearchField(query, { query = it }, "Search clients…")
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     Surface(onClick = { selectedClientId = null; selectedClientName = ""; selectedAssetId = null; selectedAssetName = ""; showClientPicker = false },
@@ -191,12 +196,7 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                 Text("Select Contact", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text("Search contacts…") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null) }
-                )
+                HeaderSearchField(query, { query = it }, "Search contacts…")
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 Surface(onClick = { selectedContactId = null; showContactPicker = false },
@@ -340,17 +340,22 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
             Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel("Details")
-                    OutlinedTextField(
-                        value = subject, onValueChange = { subject = it; if (error != null) error = null },
-                        label = { Text("Subject *") },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    RivetTextField(
+                        value = subject,
+                        onValueChange = { subject = it; if (error != null) error = null },
+                        label = "Subject *",
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
                         isError = error == SUBJECT_REQUIRED,
-                        supportingText = if (error == SUBJECT_REQUIRED) {{ Text(SUBJECT_REQUIRED) }} else null
+                        error = if (error == SUBJECT_REQUIRED) SUBJECT_REQUIRED else null,
                     )
-                    OutlinedTextField(
-                        value = details, onValueChange = { details = it },
-                        label = { Text("Description") },
-                        modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 8
+                    RivetTextField(
+                        value = details,
+                        onValueChange = { details = it },
+                        label = "Description",
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4,
+                        maxLines = 8,
                     )
                 }
             }
@@ -497,19 +502,9 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
                     SectionLabel("Priority")
                     val priorities = listOf("low" to "Low", "medium" to "Medium",
                                              "high" to "High", "critical" to "Critical")
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        priorities.chunked(2).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { (value, label) ->
-                                    PriorityTile(
-                                        label = label,
-                                        selected = priority == value,
-                                        color = MaterialTheme.statusColors.forPriority(value),
-                                        onClick = { priority = value },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        priorities.forEach { (value, label) ->
+                            RivetChip(label, priority == value, { priority = value })
                         }
                     }
                 }
@@ -519,41 +514,3 @@ fun CreateTicketScreen(navController: NavController, assetId: Int? = null) {
 }
 
 private const val SUBJECT_REQUIRED = "Subject required"
-
-@Composable
-private fun PriorityTile(
-    label: String,
-    selected: Boolean,
-    color: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = if (selected) color.copy(alpha = 0.12f) else Color.Transparent,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) color else MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(color, CircleShape)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}

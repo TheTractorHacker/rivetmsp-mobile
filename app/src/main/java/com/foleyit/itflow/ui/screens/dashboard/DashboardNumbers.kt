@@ -59,6 +59,20 @@ internal suspend fun <T> freshOrSaved(
     return Fetched(body, if (raw.networkResponse == null) raw.receivedResponseAtMillis else null)
 }
 
+/** The line under the greeting. Empty when nothing is known to be worth saying. */
+internal fun homeSubtitle(myOverdue: Count, unread: Int): String {
+    val parts = listOfNotNull(
+        (myOverdue as? Count.Known)?.value?.takeIf { it > 0 }
+            ?.let { "$it of your tickets ${if (it == 1) "is" else "are"} overdue" },
+        unread.takeIf { it > 0 }?.let { "$it unread notification${if (it != 1) "s" else ""}" },
+    )
+    return when {
+        parts.isNotEmpty() -> parts.joinToString(" · ")
+        myOverdue == Count.Failed -> ""
+        else -> "All caught up"
+    }
+}
+
 /** "Good morning, Alex". Night hours read as evening. */
 fun greetingFor(hour: Int, name: String): String {
     val part = when (hour) {

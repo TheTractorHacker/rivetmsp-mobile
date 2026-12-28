@@ -13,11 +13,11 @@ private fun escapeHtml(s: String): String =
     s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 /**
- * The whole article page: title, details, body and attachments scroll together.
- * [content] is server-purified HTML; every other string is plain text and is escaped here.
+ * The article page: body and attachments. The title is drawn in the screen header.
+ * [content] is server-purified HTML; attachment names and links are escaped here.
  */
 fun articleDocument(
-    title: String, details: String, content: String, files: List<ArticleFile>, colors: ArticleColors,
+    content: String, files: List<ArticleFile>, colors: ArticleColors,
 ): String {
     val body = content.ifBlank { "<p class=\"meta\">This article has no content.</p>" }
     val attachments = if (files.isEmpty()) "" else files.joinToString("", "<h2 class=\"files\">Attachments</h2>") { f ->
@@ -32,8 +32,8 @@ fun articleDocument(
 body { margin: 0; padding: 14px 14px 40px; background: ${colors.background}; color: ${colors.text};
        font: 16px/1.6 Roboto, sans-serif; overflow-wrap: anywhere; }
 .article { background: ${colors.card}; border-radius: 18px; padding: 16px 16px 4px; margin: 0 0 14px; }
-h1.title { font-size: 1.5em; line-height: 1.25; margin: 0 0 .25em; }
-.meta { color: ${colors.muted}; font-size: .85em; margin: 0 0 1.25em; }
+.meta { color: ${colors.muted}; font-size: .85em; }
+.article > :first-child { margin-top: 0; }
 h1, h2, h3, h4 { line-height: 1.25; margin: 1.4em 0 .5em; }
 h2 { font-size: 1.25em; } h3 { font-size: 1.1em; }
 p { margin: 0 0 1em; } ul, ol { padding-left: 1.4em; margin: 0 0 1em; } li { margin: .35em 0; }
@@ -53,8 +53,6 @@ h2.files { font-size: 1em; margin-top: 2em; }
 .ico { flex: none; width: 44px; height: 44px; line-height: 44px; text-align: center; border-radius: 12px; background: ${colors.fill}; }
 </style></head><body>
 <div class="article">
-<h1 class="title">${escapeHtml(title)}</h1>
-<p class="meta">${escapeHtml(details)}</p>
 $body
 </div>
 $attachments

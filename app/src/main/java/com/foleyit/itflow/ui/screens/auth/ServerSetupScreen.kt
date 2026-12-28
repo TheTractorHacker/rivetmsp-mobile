@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.auth
 
+import com.foleyit.itflow.ui.components.DialogButton
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.AuthHeader
 import androidx.compose.foundation.background
@@ -152,27 +154,24 @@ fun ServerSetupScreen(prefs: AppPreferences, onDone: () -> Unit) {
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedTextField(
+                    RivetTextField(
                         value = confirmInput,
                         onValueChange = { confirmInput = it },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     )
                 }
             },
             confirmButton = {
-                Button(
+                DialogButton(destructive = true, 
                     onClick = {
                         val sha = fingerprint
                         pendingCert = null
                         connect(trustedSha = sha)
                     },
                     enabled = confirmed,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
+                    ) {
                     Icon(Icons.Outlined.Security, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Trust & Connect")
@@ -192,16 +191,16 @@ fun ServerSetupScreen(prefs: AppPreferences, onDone: () -> Unit) {
     ) {
         Spacer(Modifier.height(24.dp))
 
-        OutlinedTextField(
-            value = url, onValueChange = { url = it },
-            label = { Text("Server URL") },
-            placeholder = { Text("https://itflow.example.com") },
-            leadingIcon = { Icon(Icons.Outlined.Link, null) },
+        RivetTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = "Server URL",
+            placeholder = "https://itflow.example.com",
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { connect() }),
             singleLine = true,
-            isError = error != null
+            isError = error != null,
         )
 
         if (error != null) {

@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.kb
 
+import com.foleyit.itflow.ui.theme.brand
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -42,7 +45,22 @@ fun KbArticleDetailScreen(id: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Article", onBack = { navController.popBackStack() })
+            val article = state?.getOrNull()
+            RivetHeader(
+                title = "Article",
+                onBack = { navController.popBackStack() },
+                content = if (article == null) null else ({
+                    Text(article.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    val details = listOfNotNull(
+                        article.categoryName, article.clientName,
+                        article.updatedAt?.let { "Updated ${fmtDate(it)}" },
+                    ).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (details.isNotEmpty()) {
+                        Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                    }
+                }),
+            )
         }
     ) { padding ->
         when (val result = state) {
@@ -78,13 +96,7 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
 
     // Built outside the update lambda so only a real content or theme change reloads the page.
     val html = remember(article, baseUrl, colors) {
-        val details = listOfNotNull(
-            article.categoryName, article.clientName,
-            article.updatedAt?.let { "Updated ${fmtDate(it)}" },
-        ).filter { it.isNotBlank() }.joinToString(" · ")
         articleDocument(
-            title = article.title,
-            details = details,
             content = KbMediaUrl.rewriteContent(article.content ?: "", baseUrl),
             files = article.attachments.orEmpty().map { ArticleFile(it.name, KbMediaUrl.forAttachment(it.url, baseUrl)) },
             colors = colors,

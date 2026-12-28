@@ -1,5 +1,9 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.components.RivetBadge
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,13 +37,12 @@ fun UnbilledTicketsReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Unbilled Tickets", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Unbilled Tickets", onBack = { navController.popBackStack() }) {
+                YearPicker(year) { year = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                YearPicker(year) { year = it }
-            }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -54,16 +57,11 @@ fun UnbilledTicketsReportScreen(navController: NavController) {
                             }
                         }
                     } else {
-                        val maxUnbilled = (report.clients.maxOfOrNull { it.unbilled } ?: 1).coerceAtLeast(1)
-                        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+                        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(report.clients, key = { it.clientId }) { c ->
-                                ReportBarRow(
-                                    label = c.client,
-                                    value = "${c.unbilled} unbilled",
-                                    fraction = c.unbilled.toFloat() / maxUnbilled,
-                                    subtitle = "${c.raised} raised · ${c.billableClosed} billable closed",
-                                    barColor = MaterialTheme.colorScheme.error
-                                )
+                                ReportPersonCard(c.client, listOf("${c.raised} raised · ${c.billableClosed} billable closed")) {
+                                    RivetBadge(Tone.Amber) { Text("${c.unbilled} unbilled") }
+                                }
                             }
                         }
                     }

@@ -24,4 +24,11 @@ class DisplayTextTest {
         assertEquals("Unnamed client", nameOrFallback(null, "Unnamed client"))
         assertEquals("Acme", nameOrFallback("Acme", "Unnamed client"))
     }
+
+    @Test
+    fun `two words give two initials, skipping punctuation`() {
+        assertEquals("FR", initialOf("Fox River Veterinary"))
+        assertEquals("RB", initialOf("  riley   brandt "))
+        assertEquals("AB", initialOf("A & B Plumbing"))
+    }
 }

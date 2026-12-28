@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.profile
 
+import com.foleyit.itflow.ui.components.DialogButton
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.components.RivetBadge
@@ -199,7 +201,7 @@ fun ProfileScreen(
             title = { Text("Change Server?") },
             text = { Text("You'll be signed out of ${ApiClient.serverUrl} to connect to a different server.") },
             confirmButton = {
-                TextButton(onClick = { showChangeServerConfirm = false; onChangeServer() }) { Text("Sign Out & Change") }
+                DialogButton(destructive = true, onClick = { showChangeServerConfirm = false; onChangeServer() }) { Text("Sign Out & Change") }
             },
             dismissButton = {
                 TextButton(onClick = { showChangeServerConfirm = false }) { Text("Cancel") }
@@ -213,7 +215,7 @@ fun ProfileScreen(
             title = { Text("Sign Out?") },
             text = { Text("You'll need to sign in again to access your account.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(destructive = true, onClick = {
                     showSignOutConfirm = false
                     scope.launch {
                         withContext(Dispatchers.IO) {
@@ -227,7 +229,7 @@ fun ProfileScreen(
                             onLoggedOut()
                         }
                     }
-                }) { Text("Sign Out", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Sign Out") }
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutConfirm = false }) { Text("Cancel") }
@@ -274,7 +276,7 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemeDialog = false }) { Text("Close") }
+                DialogButton(onClick = { showThemeDialog = false }) { Text("Close") }
             }
         )
     }
@@ -294,36 +296,38 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline)
                 HorizontalDivider()
-                OutlinedTextField(
-                    value = currentPass, onValueChange = { currentPass = it },
-                    label = { Text("Current Password") },
-                    leadingIcon = { Icon(Icons.Outlined.LockOpen, null) },
+                RivetTextField(
+                    value = currentPass,
+                    onValueChange = { currentPass = it },
+                    label = "Current Password",
                     trailingIcon = {
                         IconButton(onClick = { obscureCur = !obscureCur }) {
                             Icon(if (obscureCur) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (obscureCur) "Show password" else "Hide password")
                         }
                     },
                     visualTransformation = if (obscureCur) PasswordVisualTransformation() else VisualTransformation.None,
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
-                OutlinedTextField(
-                    value = newPass, onValueChange = { newPass = it },
-                    label = { Text("New Password") },
-                    leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+                RivetTextField(
+                    value = newPass,
+                    onValueChange = { newPass = it },
+                    label = "New Password",
                     trailingIcon = {
                         IconButton(onClick = { obscureNew = !obscureNew }) {
                             Icon(if (obscureNew) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (obscureNew) "Show password" else "Hide password")
                         }
                     },
                     visualTransformation = if (obscureNew) PasswordVisualTransformation() else VisualTransformation.None,
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
-                OutlinedTextField(
-                    value = confirmPass, onValueChange = { confirmPass = it },
-                    label = { Text("Confirm New Password") },
-                    leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+                RivetTextField(
+                    value = confirmPass,
+                    onValueChange = { confirmPass = it },
+                    label = "Confirm New Password",
                     trailingIcon = {
                         IconButton(onClick = { obscureConfirm = !obscureConfirm }) {
                             Icon(if (obscureConfirm) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (obscureConfirm) "Show password" else "Hide password")
@@ -331,11 +335,10 @@ fun ProfileScreen(
                     },
                     visualTransformation = if (obscureConfirm) PasswordVisualTransformation() else VisualTransformation.None,
                     isError = newPass.isNotBlank() && confirmPass.isNotBlank() && newPass != confirmPass,
-                    supportingText = if (newPass.isNotBlank() && confirmPass.isNotBlank() && newPass != confirmPass) {
-                        { Text("Passwords don't match") }
-                    } else null,
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    error = if (newPass.isNotBlank() && confirmPass.isNotBlank() && newPass != confirmPass) "Passwords don't match" else null,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
                 Button(
                     onClick = ::save,
@@ -388,18 +391,20 @@ fun ProfileScreen(
                         Text("Account",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(
-                            value = name, onValueChange = { name = it },
-                            label = { Text("Full Name") },
-                            leadingIcon = { Icon(Icons.Outlined.Person, null) },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true
+                        RivetTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            label = "Full Name",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
                         )
-                        OutlinedTextField(
-                            value = email, onValueChange = { email = it },
-                            label = { Text("Email") },
-                            leadingIcon = { Icon(Icons.Outlined.Email, null) },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                        RivetTextField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = "Email",
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         )
                         Button(
                             onClick = ::save,

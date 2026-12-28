@@ -34,13 +34,12 @@ fun OverviewReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Overview", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Overview", onBack = { navController.popBackStack() }) {
+                YearPicker(year) { year = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                YearPicker(year) { year = it }
-            }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -58,21 +57,30 @@ fun OverviewReportScreen(navController: NavController) {
                             )
                         }
                         if (report.byPriority.isNotEmpty()) {
-                            item { Spacer(Modifier.height(8.dp)); Text("Open Tickets by Priority", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(report.byPriority) { p ->
+                            item {
+                                ReportBarCard("Open Tickets by Priority") {
+                                    report.byPriority.forEach { p ->
                                 ReportBarRow(label = p.priority, value = p.count.toString(), fraction = p.count.toFloat() / maxPriority)
+                                    }
+                                }
                             }
                         }
                         if (report.byStatus.isNotEmpty()) {
-                            item { Spacer(Modifier.height(8.dp)); Text("Open Tickets by Status", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(report.byStatus) { s ->
+                            item {
+                                ReportBarCard("Open Tickets by Status") {
+                                    report.byStatus.forEach { s ->
                                 ReportBarRow(label = s.status, value = s.count.toString(), fraction = s.count.toFloat() / maxStatus, barColor = parseHexColor(s.color))
+                                    }
+                                }
                             }
                         }
                         if (report.byCategory.isNotEmpty()) {
-                            item { Spacer(Modifier.height(8.dp)); Text("Open Tickets by Category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(report.byCategory) { c ->
+                            item {
+                                ReportBarCard("Open Tickets by Category") {
+                                    report.byCategory.forEach { c ->
                                 ReportBarRow(label = c.category, value = c.count.toString(), fraction = c.count.toFloat() / maxCategory, barColor = parseHexColor(c.color))
+                                    }
+                                }
                             }
                         }
                     }

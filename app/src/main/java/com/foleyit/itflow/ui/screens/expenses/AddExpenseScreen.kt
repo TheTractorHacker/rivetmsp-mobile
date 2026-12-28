@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.expenses
 
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.graphics.BitmapFactory
@@ -89,13 +90,39 @@ fun AddExpenseScreen(onDone: () -> Unit) {
                 Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionLabel("Details")
-                        OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, leadingIcon = { Icon(Icons.Outlined.Description, null) }, modifier = Modifier.fillMaxWidth())
+                        RivetTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            label = "Description",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Amount") }, leadingIcon = { Icon(Icons.Outlined.AttachMoney, null) }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                            OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Date") }, modifier = Modifier.weight(1f))
+                            RivetTextField(
+                                value = amount,
+                                onValueChange = { amount = it },
+                                label = "Amount",
+                                modifier = Modifier.weight(1f),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            )
+                            RivetTextField(
+                                value = date,
+                                onValueChange = { date = it },
+                                label = "Date",
+                                modifier = Modifier.weight(1f),
+                            )
                         }
-                        OutlinedTextField(value = paymentMethod, onValueChange = { paymentMethod = it }, label = { Text("Payment Method") }, leadingIcon = { Icon(Icons.Outlined.CreditCard, null) }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = reference, onValueChange = { reference = it }, label = { Text("Reference") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Notes, null) }, modifier = Modifier.fillMaxWidth())
+                        RivetTextField(
+                            value = paymentMethod,
+                            onValueChange = { paymentMethod = it },
+                            label = "Payment Method",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        RivetTextField(
+                            value = reference,
+                            onValueChange = { reference = it },
+                            label = "Reference",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }

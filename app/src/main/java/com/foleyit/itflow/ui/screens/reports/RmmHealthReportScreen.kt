@@ -41,11 +41,12 @@ fun RmmHealthReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "RMM Health", onBack = { navController.popBackStack() })
+            RivetHeader(title = "RMM Health", onBack = { navController.popBackStack() }) {
+                DateRangePresetPicker(preset) { preset = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            DateRangePresetPicker(preset) { preset = it }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -71,41 +72,47 @@ fun RmmHealthReportScreen(navController: NavController) {
                             item { Spacer(Modifier.height(4.dp)) }
                             item {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    RmmStatCard("Total Alerts", totals.total.toString(), Modifier.weight(1f))
-                                    RmmStatCard("Resolved", totals.resolved.toString(), Modifier.weight(1f))
-                                    RmmStatCard("Open", totals.open.toString(), Modifier.weight(1f))
+                                    ReportStatCard("Total Alerts", totals.total.toString(), Modifier.weight(1f))
+                                    ReportStatCard("Resolved", totals.resolved.toString(), Modifier.weight(1f))
+                                    ReportStatCard("Open", totals.open.toString(), Modifier.weight(1f))
                                 }
                             }
                             item {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    RmmStatCard("Acknowledged", totals.acknowledged.toString(), Modifier.weight(1f))
-                                    RmmStatCard("Conversion", totals.conversionPct?.let { "%.1f%%".format(it) } ?: "-", Modifier.weight(1f))
-                                    RmmStatCard("MTTA", formatSeconds(totals.mttaSeconds), Modifier.weight(1f))
+                                    ReportStatCard("Acknowledged", totals.acknowledged.toString(), Modifier.weight(1f))
+                                    ReportStatCard("Conversion", totals.conversionPct?.let { "%.1f%%".format(it) } ?: "-", Modifier.weight(1f))
+                                    ReportStatCard("MTTA", formatSeconds(totals.mttaSeconds), Modifier.weight(1f))
                                 }
                             }
 
                             if (report.bySeverity.isNotEmpty()) {
-                                item { Spacer(Modifier.height(8.dp)); Text("By Severity", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                items(report.bySeverity) { s ->
+                                item {
+                                ReportBarCard("By Severity") {
+                                    report.bySeverity.forEach { s ->
                                     ReportBarRow(
                                         label = s.key.replaceFirstChar { it.uppercase() },
                                         value = s.count.toString(),
                                         fraction = s.count.toFloat() / maxSeverity,
                                         barColor = MaterialTheme.statusColors.forAlertSeverity(s.key)
                                     )
+                                    }
                                 }
+                            }
                             }
 
                             if (report.byStatus.isNotEmpty()) {
-                                item { Spacer(Modifier.height(8.dp)); Text("By Status", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                items(report.byStatus) { s ->
+                                item {
+                                ReportBarCard("By Status") {
+                                    report.byStatus.forEach { s ->
                                     ReportBarRow(
                                         label = s.key.replaceFirstChar { it.uppercase() },
                                         value = s.count.toString(),
                                         fraction = s.count.toFloat() / maxStatus,
                                         barColor = MaterialTheme.statusColors.forAlertStatus(s.key)
                                     )
+                                    }
                                 }
+                            }
                             }
 
                             if (report.trend.counts.isNotEmpty()) {
@@ -118,42 +125,38 @@ fun RmmHealthReportScreen(navController: NavController) {
                             }
 
                             if (report.noisiestAssets.isNotEmpty()) {
-                                item { Spacer(Modifier.height(8.dp)); Text("Noisiest Assets", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                items(report.noisiestAssets, key = { it.assetId }) { a ->
+                                item {
+                                    ReportBarCard("Noisiest Assets") {
+                                        report.noisiestAssets.forEach { a ->
                                     ReportBarRow(
                                         label = a.assetName,
                                         value = "${a.alerts} alerts",
                                         fraction = a.alerts.toFloat() / maxAssetAlerts,
                                         subtitle = "MTTR: ${formatSeconds(a.mttrSeconds)}"
                                     )
+                                        }
+                                    }
                                 }
                             }
 
                             if (report.noisiestClients.isNotEmpty()) {
-                                item { Spacer(Modifier.height(8.dp)); Text("Noisiest Clients", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                items(report.noisiestClients, key = { it.clientId }) { c ->
+                                item {
+                                    ReportBarCard("Noisiest Clients") {
+                                        report.noisiestClients.forEach { c ->
                                     ReportBarRow(
                                         label = c.clientName,
                                         value = "${c.alerts} alerts",
                                         fraction = c.alerts.toFloat() / maxClientAlerts,
                                         subtitle = "${c.withTicket} converted to tickets"
                                     )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RmmStatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large, modifier = modifier) {
-        Column(Modifier.padding(12.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f))
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,15 +46,11 @@ fun ClientsWithBalanceReportScreen(navController: NavController) {
                 if (report.clients.isEmpty()) {
                     Box(Modifier.fillMaxSize().padding(padding)) { EmptyScreen("No outstanding balances") }
                 } else {
-                    val maxBalance = (report.clients.maxOfOrNull { it.balance } ?: 1.0).coerceAtLeast(1.0)
-                    LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
+                    LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(report.clients, key = { it.clientId }) { c ->
-                            ReportBarRow(
-                                label = c.clientName,
-                                value = currency.format(c.balance),
-                                fraction = (c.balance / maxBalance).toFloat(),
-                                barColor = MaterialTheme.colorScheme.error
-                            )
+                            ReportPersonCard(c.clientName, emptyList()) {
+                                Text(currency.format(c.balance), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                 }

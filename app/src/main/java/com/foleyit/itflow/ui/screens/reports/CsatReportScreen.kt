@@ -41,11 +41,12 @@ fun CsatReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Customer Satisfaction", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Customer Satisfaction", onBack = { navController.popBackStack() }) {
+                DateRangePresetPicker(preset) { preset = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            DateRangePresetPicker(preset) { preset = it }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -66,25 +67,26 @@ fun CsatReportScreen(navController: NavController) {
                             }
                             item {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    CsatStatCard(
+                                    ReportStatCard(
                                         label = "Response Rate",
                                         value = summary.responseRatePct?.let { "%.0f%%".format(it) } ?: "N/A",
                                         modifier = Modifier.weight(1f)
                                     )
-                                    CsatStatCard(
+                                    ReportStatCard(
                                         label = "Satisfied",
                                         value = summary.satisfiedPct?.let { "%.0f%%".format(it) } ?: "N/A",
                                         modifier = Modifier.weight(1f)
                                     )
-                                    CsatStatCard(
+                                    ReportStatCard(
                                         label = "Needs Follow-up",
                                         value = summary.needsFollowupCount.toString(),
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
-                            item { Spacer(Modifier.height(8.dp)); Text("Rating Distribution", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(RATING_KEYS) { key ->
+                            item {
+                                ReportBarCard("Rating Distribution") {
+                                    RATING_KEYS.forEach { key ->
                                 val count = report.distribution[key] ?: 0
                                 val stars = key.toIntOrNull() ?: 0
                                 ReportBarRow(
@@ -92,6 +94,8 @@ fun CsatReportScreen(navController: NavController) {
                                     value = count.toString(),
                                     fraction = count.toFloat() / maxDistribution
                                 )
+                                    }
+                                }
                             }
                             if (report.trend.isNotEmpty()) {
                                 item { Spacer(Modifier.height(8.dp)); Text("Trend", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -103,26 +107,32 @@ fun CsatReportScreen(navController: NavController) {
                                 }
                             }
                             if (report.byTechnician.isNotEmpty()) {
-                                item { Spacer(Modifier.height(8.dp)); Text("By Technician", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                items(report.byTechnician) { t ->
+                                item {
+                                ReportBarCard("By Technician") {
+                                    report.byTechnician.forEach { t ->
                                     ReportBarRow(
                                         label = t.name,
                                         value = t.avgRating?.let { "%.1f".format(it) } ?: "-",
                                         fraction = ((t.avgRating ?: 0.0) / 5.0).toFloat(),
                                         subtitle = "${t.ratedCount} rated · ${t.satisfiedPct?.let { "%.0f".format(it) } ?: "-"}% satisfied"
                                     )
+                                    }
                                 }
                             }
+                            }
                             if (report.byClient.isNotEmpty()) {
-                                item { Spacer(Modifier.height(8.dp)); Text("By Client", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                items(report.byClient) { c ->
+                                item {
+                                ReportBarCard("By Client") {
+                                    report.byClient.forEach { c ->
                                     ReportBarRow(
                                         label = c.name,
                                         value = c.avgRating?.let { "%.1f".format(it) } ?: "-",
                                         fraction = ((c.avgRating ?: 0.0) / 5.0).toFloat(),
                                         subtitle = "${c.ratedCount} rated · ${c.satisfiedPct?.let { "%.0f".format(it) } ?: "-"}% satisfied"
                                     )
+                                    }
                                 }
+                            }
                             }
                             if (report.feedback.isNotEmpty()) {
                                 item { Spacer(Modifier.height(8.dp)); Text("Recent Feedback", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -152,16 +162,6 @@ fun CsatReportScreen(navController: NavController) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CsatStatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         }
     }
 }

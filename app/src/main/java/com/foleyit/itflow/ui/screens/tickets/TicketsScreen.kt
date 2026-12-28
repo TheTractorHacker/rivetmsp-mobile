@@ -1,5 +1,11 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.rivetChipColors
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +66,7 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
     var activeView by remember {
         mutableStateOf(preset?.let { SavedTicketView(id = 0, name = it.title, icon = null, params = it.params) })
     }
+    var searching by rememberSaveable { mutableStateOf(false) }
     var showViewsMenu by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     val filtersActive = priorityFilter != null || onsiteFilter != null || categoryFilter != null
@@ -118,7 +125,11 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
     // Only use bottom padding — the header handles the top
     Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
         val headerContent: @Composable ColumnScope.() -> Unit = {
-            HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search")
+            if (searching || search.isNotEmpty()) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { if (search.isEmpty()) focus.requestFocus() }
+                HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search", Modifier.focusRequester(focus))
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (preset == null) {
                     HeaderChip("Open", selectedTab == 0) { selectedTab = 0 }
@@ -145,8 +156,16 @@ fun TicketsScreen(navController: NavController, preset: TicketPreset? = null) {
                 }
             }
         }
-        if (preset == null) RootHeader("Tickets", headerContent)
-        else RivetHeader(preset.title, onBack = { navController.popBackStack() }, content = headerContent)
+        val searchAction: @Composable RowScope.() -> Unit = {
+            IconButton(onClick = {
+                if (searching && search.isNotEmpty()) { search = ""; list.onSearchChanged("") }
+                searching = !searching
+            }) {
+                if (searching) Icon(Icons.Outlined.Close, "Close search") else Icon(Icons.Outlined.Search, "Search")
+            }
+        }
+        if (preset == null) RootHeader("Tickets", searchAction, headerContent)
+        else RivetHeader(preset.title, onBack = { navController.popBackStack() }, actions = searchAction, content = headerContent)
 
         activeView?.takeIf { preset == null }?.let { view ->
             Row(

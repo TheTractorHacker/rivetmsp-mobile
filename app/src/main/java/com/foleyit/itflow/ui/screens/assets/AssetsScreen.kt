@@ -25,7 +25,6 @@ import com.foleyit.itflow.ui.components.EmptyScreen
 import com.foleyit.itflow.ui.components.ErrorScreen
 import com.foleyit.itflow.ui.components.LoadMoreRow
 import com.foleyit.itflow.ui.components.LoadingScreen
-import com.foleyit.itflow.ui.components.pressScale
 import com.foleyit.itflow.ui.navigation.Screen
 import com.foleyit.itflow.ui.util.PullToRefreshList
 import com.foleyit.itflow.ui.util.rememberPagedList
@@ -71,19 +70,13 @@ fun AssetsScreen(navController: NavController) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { navController.navigate(Screen.ScanBarcode.route) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.pressScale(0.90f),
-            ) {
-                Icon(Icons.Outlined.DocumentScanner, "Scan Barcode")
-            }
-        }
     ) { scaffoldPadding ->
         Column(Modifier.fillMaxSize().padding(bottom = scaffoldPadding.calculateBottomPadding())) {
-            RootHeader("Assets") {
+            RootHeader("Assets", screenActions = {
+                IconButton(onClick = { navController.navigate(Screen.ScanBarcode.route) }) {
+                    Icon(Icons.Outlined.DocumentScanner, "Scan Barcode")
+                }
+            }) {
                 HeaderSearchField(search, { search = it; list.onSearchChanged(it) }, "Search")
                 if (availableCategories.isNotEmpty()) {
                     val options = listOf("All") + availableCategories
@@ -109,8 +102,7 @@ fun AssetsScreen(navController: NavController) {
                 else -> {
                     PullToRefreshList(list) {
                     LazyColumn(
-                        // bottom inset keeps the last row clear of the scan / + buttons
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(displayedItems, key = { it.id }) { a ->

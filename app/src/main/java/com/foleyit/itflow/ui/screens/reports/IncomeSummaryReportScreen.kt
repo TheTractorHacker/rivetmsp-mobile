@@ -36,13 +36,12 @@ fun FinancialSummaryScreen(
     val currency = NumberFormat.getCurrencyInstance(Locale.US)
     Scaffold(
         topBar = {
-            RivetHeader(title = title, onBack = { navController.popBackStack() })
+            RivetHeader(title = title, onBack = { navController.popBackStack() }) {
+                YearPicker(year, onYearChange)
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                YearPicker(year, onYearChange)
-            }
             when {
                 state == null -> LoadingScreen()
                 state.isFailure -> ErrorScreen(com.foleyit.itflow.ui.util.userMessage(state.exceptionOrNull()!!), onRetry = onRetry)
@@ -61,13 +60,17 @@ fun FinancialSummaryScreen(
                                     modifier = Modifier.padding(bottom = 16.dp)
                                 )
                             }
-                            items(report.categories.filter { it.total > 0.0 }, key = { it.categoryId }) { c ->
-                                ReportBarRow(
-                                    label = c.categoryName,
-                                    value = currency.format(c.total),
-                                    fraction = (c.total / maxTotal).toFloat(),
-                                    barColor = barColor
-                                )
+                            item {
+                                ReportBarCard("By category") {
+                                    report.categories.filter { it.total > 0.0 }.forEach { c ->
+                                        ReportBarRow(
+                                            label = c.categoryName,
+                                            value = currency.format(c.total),
+                                            fraction = (c.total / maxTotal).toFloat(),
+                                            barColor = barColor
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

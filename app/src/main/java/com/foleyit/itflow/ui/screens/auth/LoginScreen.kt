@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.auth
 
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.AuthHeader
 import androidx.compose.foundation.background
@@ -179,29 +180,40 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
         Spacer(Modifier.height(24.dp))
 
         if (!requires2fa) {
-            OutlinedTextField(value = username, onValueChange = { username = it },
-                label = { Text("Username or email") }, leadingIcon = { Icon(Icons.Outlined.Person, null) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+            RivetTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = "Username or email",
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(value = password, onValueChange = { password = it },
-                label = { Text("Password") }, leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+            RivetTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = "Password",
                 trailingIcon = { IconButton(onClick = { obscure = !obscure }) {
                     Icon(if (obscure) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (obscure) "Show password" else "Hide password")
                 }},
                 visualTransformation = if (obscure) PasswordVisualTransformation() else VisualTransformation.None,
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { login() }))
+                keyboardActions = KeyboardActions(onDone = { login() }),
+            )
         } else {
-            OutlinedTextField(value = totpCode,
+            RivetTextField(
+                value = totpCode,
                 onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) totpCode = it },
-                label = { Text("6-digit code") }, leadingIcon = { Icon(Icons.Outlined.Key, null) },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = "6-digit code",
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     fontFamily = FontFamily.Monospace, letterSpacing = 4.sp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { login() }))
+                keyboardActions = KeyboardActions(onDone = { login() }),
+            )
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = { requires2fa = false; totpCode = "" }) { Text("← Back") }
         }

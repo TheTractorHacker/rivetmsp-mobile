@@ -1,5 +1,8 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import com.foleyit.itflow.ui.components.DialogButton
+import com.foleyit.itflow.ui.components.HeaderSearchField
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.components.RivetBadge
 import com.foleyit.itflow.ui.components.RivetPill
@@ -143,12 +146,14 @@ internal fun ReplySheet(
                 RivetChip("On-Site", onsite, { onOnsiteChange(true) }, Icons.Outlined.LocationOn)
             }
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = draft, onValueChange = onDraftChange,
+            RivetTextField(
+                value = draft,
+                onValueChange = onDraftChange,
                 enabled = !sending,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (isPublic) "Reply" else "Note") },
-                minLines = 4, maxLines = 8
+                label = if (isPublic) "Reply" else "Note",
+                minLines = 4,
+                maxLines = 8,
             )
             Spacer(Modifier.height(16.dp))
             Text("Time worked", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -257,14 +262,14 @@ internal fun ReplyCard(reply: TicketReply, ticketId: Int, onDeleted: () -> Unit,
             title = { Text("Delete ${if (isNote) "Note" else "Reply"}?") },
             text = { Text("This will permanently remove this ${if (isNote) "note" else "reply"}. This cannot be undone.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(destructive = true, onClick = {
                     showDeleteDialog = false
                     scope.launch {
                         runCatching { ApiClient.service().deleteReply(ticketId, reply.id) }
                             .onSuccess { onDeleted() }
                             .onFailure { onDeleteFailed(userMessage(it)) }
                     }
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Delete") }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
@@ -426,10 +431,10 @@ internal fun WorksheetItems(
             title = { Text("Delete Worksheet?") },
             text = { Text("\"${deleteTarget!!.templateName ?: "Worksheet"}\" will be permanently deleted.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(destructive = true, onClick = {
                     onDelete?.invoke(deleteTarget!!.id)
                     deleteTarget = null
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Delete") }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) { Text("Cancel") }
@@ -484,10 +489,10 @@ internal fun OuttakeItems(
             title = { Text("Delete Outtake Form?") },
             text = { Text("This outtake form will be permanently deleted.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(destructive = true, onClick = {
                     onDelete?.invoke(deleteTarget!!.id)
                     deleteTarget = null
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Delete") }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) { Text("Cancel") }
@@ -567,22 +572,7 @@ internal fun AddChargeForm(
             Text("From Catalog", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = productSearch,
-                onValueChange = { productSearch = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search products & services…") },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = {
-                    if (productSearch.isNotEmpty()) {
-                        IconButton(onClick = { productSearch = "" }) {
-                            Icon(Icons.Outlined.Clear, "Clear search")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge
-            )
+            HeaderSearchField(productSearch, { productSearch = it }, "Search products & services…")
             if (filteredProducts.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 filteredProducts.forEach { product ->
@@ -617,13 +607,22 @@ internal fun AddChargeForm(
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
         }
 
-        OutlinedTextField(value = name, onValueChange = { name = it },
-            label = { Text("Item Name *") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        RivetTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = "Item Name *",
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
         Spacer(Modifier.height(8.dp))
-        OutlinedTextField(value = desc, onValueChange = { desc = it },
-            label = { Text("Description") },
-            modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 3)
+        RivetTextField(
+            value = desc,
+            onValueChange = { desc = it },
+            label = "Description",
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2,
+            maxLines = 3,
+        )
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
@@ -632,10 +631,13 @@ internal fun AddChargeForm(
                 Spacer(Modifier.height(4.dp))
                 QtyStepper(value = qty, onChange = { qty = it })
             }
-            OutlinedTextField(
-                value = price, onValueChange = { price = it }, label = { Text("Unit Price") },
-                leadingIcon = { Text("$") }, modifier = Modifier.weight(1f), singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            RivetTextField(
+                value = price,
+                onValueChange = { price = it },
+                label = "Unit Price",
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
         Spacer(Modifier.height(12.dp))

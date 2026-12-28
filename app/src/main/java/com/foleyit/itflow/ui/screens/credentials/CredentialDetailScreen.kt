@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.credentials
 
+import com.foleyit.itflow.ui.components.DialogButton
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.SecondaryButton
 import com.foleyit.itflow.ui.components.LockedCard
@@ -331,20 +333,24 @@ private fun EnrolKeyDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Confirm your password to use biometrics for credentials on this device.")
-                OutlinedTextField(
-                    value = password, onValueChange = { password = it },
-                    label = { Text("Account password") }, singleLine = true,
+                RivetTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = "Account password",
+                    singleLine = true,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 )
-                OutlinedTextField(
-                    value = code, onValueChange = { code = it },
-                    label = { Text("Two-factor code (if enabled)") }, singleLine = true,
+                RivetTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = "Two-factor code (if enabled)",
+                    singleLine = true,
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && password.isNotEmpty(), onClick = { onSubmit(password, code.trim()) }) {
+            DialogButton(enabled = !busy && password.isNotEmpty(), onClick = { onSubmit(password, code.trim()) }) {
                 Text(if (busy) "Checking…" else "Confirm")
             }
         },

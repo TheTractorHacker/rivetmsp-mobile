@@ -39,11 +39,12 @@ fun ServiceDeskReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Service Desk", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Service Desk", onBack = { navController.popBackStack() }) {
+                DateRangePresetPicker(preset) { preset = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            DateRangePresetPicker(preset) { preset = it }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -52,7 +53,6 @@ fun ServiceDeskReportScreen(navController: NavController) {
                     val totals = report.totals
                     val maxAging = (report.aging.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
                     val maxPriority = (report.byPriority.maxOfOrNull { it.total } ?: 1).coerceAtLeast(1)
-                    val maxTechOpen = (report.byTechnician.maxOfOrNull { it.open } ?: 1).coerceAtLeast(1)
 
                     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         item {
@@ -65,8 +65,8 @@ fun ServiceDeskReportScreen(navController: NavController) {
                         item {
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ServiceDeskStatCard("Opened", totals.opened.toString(), Modifier.weight(1f))
-                                ServiceDeskStatCard("Resolved", totals.resolved.toString(), Modifier.weight(1f))
+                                ReportStatCard("Opened", totals.opened.toString(), Modifier.weight(1f))
+                                ReportStatCard("Resolved", totals.resolved.toString(), Modifier.weight(1f))
                             }
                         }
 
@@ -81,13 +81,16 @@ fun ServiceDeskReportScreen(navController: NavController) {
                         }
 
                         if (report.aging.isNotEmpty()) {
-                            item { Spacer(Modifier.height(8.dp)); Text("Ticket Aging", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(report.aging) { bucket ->
+                            item {
+                                ReportBarCard("Ticket Aging") {
+                                    report.aging.forEach { bucket ->
                                 ReportBarRow(
                                     label = bucket.label,
                                     value = bucket.count.toString(),
                                     fraction = bucket.count.toFloat() / maxAging
                                 )
+                                    }
+                                }
                             }
                         }
 
@@ -97,13 +100,13 @@ fun ServiceDeskReportScreen(navController: NavController) {
                         }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ServiceDeskStatCard(
+                                ReportStatCard(
                                     label = "Response Met",
                                     value = report.sla.responsePct?.let { "%.0f%%".format(it) } ?: "N/A",
                                     modifier = Modifier.weight(1f),
                                     subtitle = "${report.sla.responseMet}/${report.sla.responseTotal}"
                                 )
-                                ServiceDeskStatCard(
+                                ReportStatCard(
                                     label = "Resolution Met",
                                     value = report.sla.resolutionPct?.let { "%.0f%%".format(it) } ?: "N/A",
                                     modifier = Modifier.weight(1f),
@@ -114,39 +117,17 @@ fun ServiceDeskReportScreen(navController: NavController) {
 
                         item {
                             Spacer(Modifier.height(8.dp))
-                            Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column {
-                                        Text("CSAT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                                        Text(
-                                            report.csat.avgRating?.let { "%.1f / 5".format(it) } ?: "N/A",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                    Column {
-                                        Text("Satisfied", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                                        Text(
-                                            report.csat.satisfiedPct?.let { "%.0f%%".format(it) } ?: "N/A",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                    Column {
-                                        Text("Rated", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                                        Text(
-                                            report.csat.rated.toString(),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ReportStatCard("CSAT", report.csat.avgRating?.let { "%.1f / 5".format(it) } ?: "N/A", Modifier.weight(1f))
+                                ReportStatCard("Satisfied", report.csat.satisfiedPct?.let { "%.0f%%".format(it) } ?: "N/A", Modifier.weight(1f))
+                                ReportStatCard("Rated", report.csat.rated.toString(), Modifier.weight(1f))
                             }
                         }
 
                         if (report.byPriority.isNotEmpty()) {
-                            item { Spacer(Modifier.height(8.dp)); Text("By Priority", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            items(report.byPriority) { p ->
+                            item {
+                                ReportBarCard("By Priority") {
+                                    report.byPriority.forEach { p ->
                                 ReportBarRow(
                                     label = p.priority,
                                     value = p.total.toString(),
@@ -154,35 +135,19 @@ fun ServiceDeskReportScreen(navController: NavController) {
                                     barColor = MaterialTheme.statusColors.forPriority(p.priority),
                                     subtitle = "Avg response: ${formatSeconds(p.avgResponseSeconds)} · Avg resolve: ${formatSeconds(p.avgResolveSeconds)}"
                                 )
+                                    }
+                                }
                             }
                         }
 
                         if (report.byTechnician.isNotEmpty()) {
                             item { Spacer(Modifier.height(8.dp)); Text("By Technician", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             items(report.byTechnician, key = { it.userId }) { t ->
-                                ReportBarRow(
-                                    label = t.name,
-                                    value = "${t.open} open",
-                                    fraction = t.open.toFloat() / maxTechOpen,
-                                    subtitle = "${t.resolved} resolved · avg ${formatSeconds(t.avgResolveSeconds)}"
-                                )
+                                ReportPersonCard(t.name, listOf("${t.open} open", "${t.resolved} resolved · avg ${formatSeconds(t.avgResolveSeconds)}"))
                             }
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServiceDeskStatCard(label: String, value: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large, modifier = modifier) {
-        Column(Modifier.padding(12.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f))
-            subtitle?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
         }
     }

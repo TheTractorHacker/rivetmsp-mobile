@@ -38,11 +38,12 @@ fun TechnicianUtilizationReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Technician Utilization", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Technician Utilization", onBack = { navController.popBackStack() }) {
+                DateRangePresetPicker(preset) { preset = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            DateRangePresetPicker(preset) { preset = it }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -62,23 +63,21 @@ fun TechnicianUtilizationReportScreen(navController: NavController) {
                                 )
                             }
                             item {
-                                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                    Text(
-                                        "${capacity.businessDays} business days · ${capacity.capacityHoursPerTech}h capacity per tech",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(16.dp)
-                                    )
-                                }
+                                Text(
+                                    "${capacity.businessDays} business days · ${capacity.capacityHoursPerTech}h capacity per tech",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             item {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    UtilizationStatCard(
+                                    ReportStatCard(
                                         label = "Billable",
                                         value = formatSeconds(totals.billableSeconds),
                                         subtitle = "$%,.2f billed".format(totals.billableValue),
                                         modifier = Modifier.weight(1f)
                                     )
-                                    UtilizationStatCard(
+                                    ReportStatCard(
                                         label = "Non-billable",
                                         value = formatSeconds(totals.nonbillableSeconds),
                                         modifier = Modifier.weight(1f)
@@ -87,12 +86,12 @@ fun TechnicianUtilizationReportScreen(navController: NavController) {
                             }
                             item {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    UtilizationStatCard(
+                                    ReportStatCard(
                                         label = "Tickets Closed",
                                         value = totals.ticketsClosed.toString(),
                                         modifier = Modifier.weight(1f)
                                     )
-                                    UtilizationStatCard(
+                                    ReportStatCard(
                                         label = "CSAT Avg",
                                         value = totals.csatAvgRating?.let { "%.1f".format(it) } ?: "N/A",
                                         modifier = Modifier.weight(1f)
@@ -101,29 +100,13 @@ fun TechnicianUtilizationReportScreen(navController: NavController) {
                             }
                             item { Spacer(Modifier.height(8.dp)); Text("By Technician", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             items(report.technicians, key = { it.userId }) { t ->
-                                ReportBarRow(
-                                    label = t.name,
-                                    value = t.utilizationPct?.let { "%.0f%%".format(it) } ?: "N/A",
-                                    fraction = ((t.utilizationPct ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f),
-                                    subtitle = "${formatSeconds(t.billableSeconds)} billable · ${formatSeconds(t.nonbillableSeconds)} non-billable · ${t.ticketsClosed} closed"
-                                )
+                                ReportPersonCard(t.name, listOf("${formatSeconds(t.billableSeconds)} billable · ${formatSeconds(t.nonbillableSeconds)} non-billable · ${t.ticketsClosed} closed")) {
+                                    Text(t.utilizationPct?.let { "%.0f%%".format(it) } ?: "N/A", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UtilizationStatCard(label: String, value: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large, modifier = modifier) {
-        Column(Modifier.padding(12.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f))
-            subtitle?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
         }
     }

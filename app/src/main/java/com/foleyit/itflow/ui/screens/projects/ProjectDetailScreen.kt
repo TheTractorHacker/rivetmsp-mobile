@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.projects
 
+import com.foleyit.itflow.ui.components.money
 import com.foleyit.itflow.ui.components.StatTile
 import com.foleyit.itflow.ui.components.KeyValueCard
 import com.foleyit.itflow.ui.components.KeyValue
@@ -152,7 +153,7 @@ fun ProjectDetailScreen(id: Int, navController: NavController) {
                         row("Created", fmtDate(p.createdAt))
                         row("Completed", fmtDate(p.completedAt))
                         row("Estimated Hours", p.estimatedHours?.toString())
-                        row("Budget", p.budgetAmount?.let { "$$it" })
+                        row("Budget", p.budgetAmount?.let { money(it) })
                     }
                     if (timeline.isNotEmpty()) {
                         item { SectionLabel("Timeline") }

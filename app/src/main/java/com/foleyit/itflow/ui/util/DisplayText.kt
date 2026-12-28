@@ -6,9 +6,12 @@ package com.foleyit.itflow.ui.util
  * first character.
  */
 
-/** Single-letter avatar initial for [name], or "?" when it is null/blank. */
-fun initialOf(name: String?): String =
-    name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+/** Avatar initials: the first letters of the first two words of [name], or "?" when there are none. */
+fun initialOf(name: String?): String {
+    val words = name.orEmpty().split(Regex("\\s+")).filter { word -> word.any(Char::isLetterOrDigit) }
+    val initials = words.take(2).map { it.first(Char::isLetterOrDigit).uppercaseChar() }.joinToString("")
+    return initials.ifEmpty { name?.trim()?.take(1).orEmpty().ifEmpty { "?" } }
+}
 
 /** [name] when it has visible text, otherwise [fallback] (e.g. "Unnamed client"). */
 fun nameOrFallback(name: String?, fallback: String): String =

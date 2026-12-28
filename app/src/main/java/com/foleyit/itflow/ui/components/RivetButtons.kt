@@ -50,6 +50,22 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     ) { ButtonLabel(text, icon) }
 }
 
+/** The filled action of a dialog; red when it throws something away or signs out. */
+@Composable
+fun DialogButton(onClick: () -> Unit, destructive: Boolean = false, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        colors = if (destructive) {
+            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
+        } else {
+            ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader)
+        },
+        content = content,
+    )
+}
+
 /** A choice chip used in sheets and forms. */
 @Composable
 fun RivetChip(label: String, selected: Boolean, onClick: () -> Unit, icon: ImageVector? = null) {

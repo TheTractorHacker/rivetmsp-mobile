@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
@@ -110,13 +111,13 @@ fun FillWorksheetScreen(worksheetId: Int, navController: NavController) {
                                         val options = field.options?.split(",")?.map { it.trim() } ?: emptyList()
                                         var expanded by remember { mutableStateOf(false) }
                                         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                                            OutlinedTextField(
+                                            RivetTextField(
                                                 value = fieldValues[field.id] ?: "",
                                                 onValueChange = {},
                                                 readOnly = true,
-                                                label = { Text(field.name) },
+                                                label = field.name,
                                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth()
+                                                fieldModifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
                                             )
                                             ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                                 options.forEach { opt ->
@@ -128,12 +129,13 @@ fun FillWorksheetScreen(worksheetId: Int, navController: NavController) {
                                             }
                                         }
                                     }
-                                    "textarea" -> OutlinedTextField(
+                                    "textarea" -> RivetTextField(
                                         value = fieldValues[field.id] ?: "",
                                         onValueChange = { fieldValues = fieldValues + (field.id to it) },
-                                        label = { Text(field.name) },
+                                        label = field.name,
                                         modifier = Modifier.fillMaxWidth(),
-                                        minLines = 3, maxLines = 6
+                                        minLines = 3,
+                                        maxLines = 6,
                                     )
                                     "signature" -> Card(
                                         modifier = Modifier.fillMaxWidth(),
@@ -148,12 +150,12 @@ fun FillWorksheetScreen(worksheetId: Int, navController: NavController) {
                                                 color = MaterialTheme.colorScheme.outline)
                                         }
                                     }
-                                    else -> OutlinedTextField(
+                                    else -> RivetTextField(
                                         value = fieldValues[field.id] ?: "",
                                         onValueChange = { fieldValues = fieldValues + (field.id to it) },
-                                        label = { Text(field.name) },
+                                        label = field.name,
                                         modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
+                                        singleLine = true,
                                     )
                                 }
                             }

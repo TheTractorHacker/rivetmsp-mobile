@@ -82,32 +82,15 @@ fun TimeSummaryScreen(navController: NavController) {
                             }
                         } else {
                             item {
-                                Text("By Client",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(vertical = 4.dp))
-                            }
-                            items(report.entries) { entry ->
-                                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                    Row(Modifier.padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(entry.client, fontWeight = FontWeight.Medium)
-                                            Text("${entry.ticketCount} ticket${if (entry.ticketCount != 1) "s" else ""}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.outline)
-                                        }
-                                        // Simple bar proportional to total
-                                        val pct = if (report.totalHours > 0)
-                                            (entry.hours / report.totalHours).toFloat() else 0f
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            Text("%.1f hrs".format(entry.hours),
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary)
-                                            Text("${(pct * 100).toInt()}%",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.outline)
-                                        }
+                                val most = report.entries.maxOf { it.hours }.coerceAtLeast(0.1)
+                                ReportBarCard("Hours by client") {
+                                    report.entries.forEach { entry ->
+                                        ReportBarRow(
+                                            label = entry.client,
+                                            value = "%.1f".format(entry.hours),
+                                            fraction = (entry.hours / most).toFloat(),
+                                            subtitle = "${entry.ticketCount} ticket${if (entry.ticketCount != 1) "s" else ""}",
+                                        )
                                     }
                                 }
                             }

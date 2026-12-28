@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,13 +35,12 @@ fun TicketsByClientReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Tickets by Client", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Tickets by Client", onBack = { navController.popBackStack() }) {
+                YearPicker(year) { year = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                YearPicker(year) { year = it }
-            }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -48,16 +49,11 @@ fun TicketsByClientReportScreen(navController: NavController) {
                     if (report.clients.isEmpty()) {
                         EmptyScreen("No tickets in $year")
                     } else {
-                        val maxRaised = (report.clients.maxOfOrNull { it.raised } ?: 1).coerceAtLeast(1)
-                        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+                        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(report.clients, key = { it.clientId }) { c ->
-                                ReportBarRow(
-                                    label = c.client,
-                                    value = "${c.raised} raised",
-                                    fraction = c.raised.toFloat() / maxRaised,
-                                    subtitle = "${c.resolved} resolved · ${formatSeconds(c.secondsWorked)} worked · " +
-                                        "L${c.priorityLow}/M${c.priorityMedium}/H${c.priorityHigh}"
-                                )
+                                ReportPersonCard(c.client, listOf("${c.raised} raised", "${c.resolved} resolved · ${formatSeconds(c.secondsWorked)} worked")) {
+                                    Text("L${c.priorityLow}/M${c.priorityMedium}/H${c.priorityHigh}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }

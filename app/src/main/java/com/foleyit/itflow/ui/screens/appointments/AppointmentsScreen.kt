@@ -1,5 +1,11 @@
 package com.foleyit.itflow.ui.screens.appointments
 
+import com.foleyit.itflow.ui.components.RivetHeader
+import com.foleyit.itflow.ui.components.RivetChip
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import com.foleyit.itflow.ui.components.RivetTextField
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
@@ -255,23 +261,22 @@ private fun AddAppointmentSheet(
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
+    // A full screen over the list, so Back and the header arrow both just close it.
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Scaffold(topBar = { RivetHeader("New Appointment", onBack = onDismiss) }) { padding ->
         Column(
-            Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()
+            Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())
         ) {
-            Text("New Appointment", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
 
             if (selectedTicket == null) {
-                OutlinedTextField(
+                RivetTextField(
                     value = ticketSearch,
                     onValueChange = { ticketSearch = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Ticket") },
-                    placeholder = { Text("Search open tickets…") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    label = "Ticket",
+                    placeholder = "Search open tickets…",
                     singleLine = true,
-                    shape = MaterialTheme.shapes.extraLarge
                 )
                 Spacer(Modifier.height(6.dp))
                 tickets.take(8).forEach { t ->
@@ -289,35 +294,24 @@ private fun AddAppointmentSheet(
                     }
                 }
             } else {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                FieldLabel("Ticket")
+                RivetCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(selectedTicket!!.subject, fontWeight = FontWeight.Medium)
-                            Text("#${selectedTicket!!.number} · ${selectedTicket!!.client ?: ""}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text("#${selectedTicket!!.number} ${selectedTicket!!.subject}")
+                            selectedTicket!!.client?.let {
+                                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                        IconButton(onClick = { selectedTicket = null; ticketSearch = "" }) {
-                            Icon(Icons.Outlined.Close, "Change ticket")
-                        }
+                        TextButton(onClick = { selectedTicket = null; ticketSearch = "" }) { Text("Change ticket") }
                     }
                 }
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Start", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = { pickDateTime(startMillis) { picked -> startMillis = picked; if (endMillis <= startMillis) endMillis = startMillis + 60 * 60 * 1000 } },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Outlined.Schedule, null, Modifier.size(16.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("${displayDateFormat.format(startMillis)} · ${displayTimeFormat.format(startMillis)}")
+            FieldLabel("Start")
+            PickerField("${displayDateFormat.format(startMillis)} · ${displayTimeFormat.format(startMillis)}", Icons.Outlined.CalendarMonth) {
+                pickDateTime(startMillis) { picked -> startMillis = picked; if (endMillis <= startMillis) endMillis = startMillis + 60 * 60 * 1000 }
             }
 
             Spacer(Modifier.height(12.dp))
@@ -326,28 +320,25 @@ private fun AddAppointmentSheet(
                 Text("Set an end time")
             }
             if (hasEnd) {
-                OutlinedButton(
-                    onClick = { pickDateTime(endMillis) { picked -> endMillis = picked } },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Outlined.Schedule, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("${displayDateFormat.format(endMillis)} · ${displayTimeFormat.format(endMillis)}")
+                PickerField("${displayDateFormat.format(endMillis)} · ${displayTimeFormat.format(endMillis)}", Icons.Outlined.Schedule) {
+                    pickDateTime(endMillis) { picked -> endMillis = picked }
                 }
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = onsite, onCheckedChange = { onsite = it })
-                Spacer(Modifier.width(8.dp))
-                Text(if (onsite) "Onsite visit" else "Remote")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RivetChip("Onsite visit", onsite, { onsite = true })
+                RivetChip("Remote", !onsite, { onsite = false })
             }
 
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = notes, onValueChange = { notes = it },
-                label = { Text("Notes") },
-                modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4
+            RivetTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = "Notes",
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 4,
             )
 
             Spacer(Modifier.height(16.dp))
@@ -369,7 +360,25 @@ private fun AddAppointmentSheet(
             )
             Spacer(Modifier.height(8.dp))
             SecondaryButton("Cancel", onDismiss, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
+        }
+        }
+    }
+}
+
+@Composable
+private fun FieldLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(6.dp))
+}
+
+/** A field that opens a date or time picker. */
+@Composable
+private fun PickerField(value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    RivetCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(value, Modifier.weight(1f))
+            Icon(icon, "Change", Modifier.size(20.dp))
         }
     }
 }

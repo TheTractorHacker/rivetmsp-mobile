@@ -1,6 +1,8 @@
 package com.foleyit.itflow.ui.screens.reports
 
-import com.foleyit.itflow.ui.components.HeaderChips
+import com.foleyit.itflow.ui.components.RivetListCard
+import com.foleyit.itflow.ui.components.Tone
+import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,19 +30,24 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExpiringReportScreen(navController: NavController) {
-    var type by remember { mutableStateOf("domains") }
-    var state by remember { mutableStateOf<Result<ExpiringResponse>?>(null) }
+    var state by remember { mutableStateOf<Result<List<Pair<String, ExpiringResponse>>>?>(null) }
     val scope = rememberCoroutineScope()
 
-    fun load() { scope.launch { state = runCatching { ApiClient.service().getExpiringReport(type = type, days = 30) } } }
-    LaunchedEffect(type) { load() }
+    fun load() {
+        scope.launch {
+            state = runCatching {
+                listOf("Domains" to "domains", "Certificates" to "certificates").map { (heading, type) ->
+                    heading to ApiClient.service().getExpiringReport(type = type, days = 30)
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { load() }
 
     Scaffold(
         topBar = {
             RivetHeader("Expiring Soon", onBack = { navController.popBackStack() }) {
-                HeaderChips(listOf("Domains", "Certificates"), if (type == "certificates") 1 else 0) {
-                    type = if (it == 1) "certificates" else "domains"
-                }
+                Text("Next 30 days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.brand.headerMuted)
             }
         }
     ) { padding ->
@@ -49,26 +56,21 @@ fun ExpiringReportScreen(navController: NavController) {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
                 else -> {
-                    val report = state!!.getOrThrow()
-                    if (report.items.isEmpty()) {
-                        EmptyScreen("Nothing expiring in the next ${report.days} days")
+                    val groups = state!!.getOrThrow().filter { it.second.items.isNotEmpty() }
+                    if (groups.isEmpty()) {
+                        EmptyScreen("Nothing expiring in the next 30 days")
                     } else {
                         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(report.items, key = { it.id }) { item ->
-                                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-                                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(item.name, fontWeight = FontWeight.Medium)
-                                            item.clientName?.let {
-                                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                                            }
-                                        }
-                                        Text(
-                                            "Expires ${fmtDate(item.expireDate)}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
+                            groups.forEach { (heading, report) ->
+                                item(key = heading) { Text(heading, style = MaterialTheme.typography.titleMedium) }
+                                items(report.items, key = { "$heading${it.id}" }) { item ->
+                                    val certificate = heading == "Certificates"
+                                    RivetListCard(
+                                        title = item.name,
+                                        lines = listOf(item.clientName.orEmpty(), "Expires ${fmtDate(item.expireDate)}"),
+                                        tone = if (certificate) Tone.Red else Tone.Amber,
+                                        badge = { Icon(if (certificate) Icons.Outlined.Lock else Icons.Outlined.Language, null) },
+                                    )
                                 }
                             }
                         }

@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.contracts
 
+import com.foleyit.itflow.ui.components.money
 import com.foleyit.itflow.ui.components.RivetCard
 import com.foleyit.itflow.ui.components.KeyValueCard
 import com.foleyit.itflow.ui.components.KeyValue
@@ -89,7 +90,7 @@ fun ContractDetailScreen(id: Int, navController: NavController) {
                     // Details
                     val details = buildList {
                         fun row(label: String, value: String?) { if (!value.isNullOrBlank()) add(KeyValue(label, value)) }
-                        row("Value", c.value?.let { "$${"%.2f".format(it)}" })
+                        row("Value", c.value?.let { money(it) })
                         row("Renewal", c.renewalFrequency)
                         row("Start", fmtDate(c.startDate))
                         row("End", fmtDate(c.endDate))

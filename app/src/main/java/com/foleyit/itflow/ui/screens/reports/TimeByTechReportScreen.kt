@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.reports
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,13 +35,12 @@ fun TimeByTechReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Time by Technician", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Time by Technician", onBack = { navController.popBackStack() }) {
+                YearPicker(year) { year = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                YearPicker(year) { year = it }
-            }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)
@@ -48,15 +49,11 @@ fun TimeByTechReportScreen(navController: NavController) {
                     if (report.technicians.isEmpty()) {
                         EmptyScreen("No technicians found")
                     } else {
-                        val maxSeconds = (report.technicians.maxOfOrNull { it.secondsWorked } ?: 1L).coerceAtLeast(1L)
-                        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+                        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(report.technicians, key = { it.userId }) { t ->
-                                ReportBarRow(
-                                    label = t.name,
-                                    value = formatSeconds(t.secondsWorked),
-                                    fraction = t.secondsWorked.toFloat() / maxSeconds,
-                                    subtitle = "${t.ticketsAssigned} assigned · ${t.ticketsTouched} touched"
-                                )
+                                ReportPersonCard(t.name, listOf("${t.ticketsAssigned} assigned · ${t.ticketsTouched} touched")) {
+                                    Text(formatSeconds(t.secondsWorked), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }

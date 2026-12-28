@@ -1,12 +1,16 @@
 package com.foleyit.itflow.ui.screens.reports
 
-import com.foleyit.itflow.ui.components.RivetChip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.foleyit.itflow.ui.util.initialOf
+import com.foleyit.itflow.ui.theme.brand
+import com.foleyit.itflow.ui.components.RivetListCard
+import com.foleyit.itflow.ui.components.HeaderChips
 import com.foleyit.itflow.ui.components.RivetCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -51,26 +55,38 @@ fun ReportHeroStat(
 ) {
     // White like every other card; a caller that passes its own colours (a loss, say) still gets them.
     val tinted = containerColor != MaterialTheme.colorScheme.primaryContainer
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (tinted) containerColor else MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = 1.dp,
-    ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                    color = if (tinted) contentColor else MaterialTheme.colorScheme.onSurface)
-                Text(label, style = MaterialTheme.typography.bodyMedium,
-                    color = if (tinted) contentColor else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(icon, null, tint = accentColor, modifier = Modifier.size(28.dp))
+    RivetCard(modifier) {
+        Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+            color = if (tinted) accentColor else MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A small white card holding one number, for the grids under a headline figure. */
+@Composable
+fun ReportStatCard(label: String, value: String, modifier: Modifier = Modifier, subtitle: String? = null) {
+    RivetCard(modifier) {
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(
+            listOfNotNull(label, subtitle).joinToString(" · "),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** One card holding a set of [ReportBarRow]s. */
+@Composable
+fun ReportBarCard(title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    RivetCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            content()
         }
     }
 }
 
-/** A labeled value with a bar proportional to [fraction] (0f..1f) of the series' max — used
- * for client/tech/category/priority/status breakdowns across the reports section. */
+/** A labeled value with a bar proportional to [fraction] (0f..1f) of the series' max. */
 @Composable
 fun ReportBarRow(
     label: String,
@@ -79,31 +95,31 @@ fun ReportBarRow(
     subtitle: String? = null,
     barColor: Color = MaterialTheme.colorScheme.primary
 ) {
-    RivetCard(Modifier.padding(vertical = 4.dp)) {
+    Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleSmall)
+                Text(label, style = MaterialTheme.typography.bodyMedium)
                 subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Text(value, fontWeight = FontWeight.SemiBold, color = barColor)
+            Spacer(Modifier.width(8.dp))
+            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.extraSmall)
+            Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    .background(barColor, MaterialTheme.shapes.extraSmall)
-            )
+            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).clip(CircleShape).background(barColor))
         }
     }
+}
+
+/** A client or technician in a report: initials, name, detail lines and an optional figure. */
+@Composable
+fun ReportPersonCard(name: String, lines: List<String>, trailing: (@Composable () -> Unit)? = null) {
+    RivetListCard(title = name, lines = lines, badge = { Text(initialOf(name)) }, trailing = trailing)
 }
 
 private val MONTH_LABELS = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
@@ -119,7 +135,6 @@ fun MonthlyTrendChart(
     barColor: Color = MaterialTheme.colorScheme.primary
 ) {
     val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     RivetCard(modifier) {
         Canvas(Modifier.fillMaxWidth().height(140.dp)) {
@@ -129,16 +144,12 @@ fun MonthlyTrendChart(
             values.forEachIndexed { i, v ->
                 val barHeight = (v / max).toFloat().coerceIn(0f, 1f) * size.height
                 val x = i * (barWidth + gap)
-                drawRect(
-                    color = trackColor,
-                    topLeft = Offset(x, 0f),
-                    size = Size(barWidth, size.height)
-                )
                 if (barHeight > 0f) {
-                    drawRect(
+                    drawRoundRect(
                         color = barColor,
                         topLeft = Offset(x, size.height - barHeight),
-                        size = Size(barWidth, barHeight)
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = CornerRadius(4.dp.toPx()),
                     )
                 }
             }
@@ -160,17 +171,19 @@ fun MonthlyTrendChart(
     }
 }
 
-/** Simple prev/year/next selector shared by every `?year=` report. */
+/** Prev/year/next selector drawn in the header of every `?year=` report. */
 @Composable
 fun YearPicker(year: Int, onYearChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onYearChange(year - 1) }) {
-            Icon(Icons.Outlined.ChevronLeft, "Previous year")
-        }
-        Text(year.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        IconButton(onClick = { onYearChange(year + 1) }) {
-            Icon(Icons.Outlined.ChevronRight, "Next year")
-        }
+    val current = Calendar.getInstance().get(Calendar.YEAR)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (year == current) "This Year · $year" else "$year",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.brand.headerMuted,
+        )
+        IconButton(onClick = { onYearChange(year - 1) }) { Icon(Icons.Outlined.ChevronLeft, "Previous year") }
+        IconButton(onClick = { onYearChange(year + 1) }) { Icon(Icons.Outlined.ChevronRight, "Next year") }
     }
 }
 
@@ -206,18 +219,8 @@ fun DateRangePreset.toRange(): Pair<String, String> {
     return reportDateFormat.format(from.time) to reportDateFormat.format(to.time)
 }
 
-/** Single-select preset chip row shared by every `from`/`to`-based report screen. */
+/** Single-select preset chips drawn in the header of every `from`/`to` report. */
 @Composable
 fun DateRangePresetPicker(selected: DateRangePreset, onSelect: (DateRangePreset) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        DateRangePreset.entries.forEach { preset ->
-            RivetChip(preset.label, preset == selected, { onSelect(preset) })
-        }
-    }
+    HeaderChips(DateRangePreset.entries.map { it.label }, selected.ordinal) { onSelect(DateRangePreset.entries[it]) }
 }

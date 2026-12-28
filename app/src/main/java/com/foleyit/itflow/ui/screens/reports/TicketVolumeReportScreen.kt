@@ -31,13 +31,12 @@ fun TicketVolumeReportScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Ticket Volume", onBack = { navController.popBackStack() })
+            RivetHeader(title = "Ticket Volume", onBack = { navController.popBackStack() }) {
+                YearPicker(year) { year = it }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                YearPicker(year) { year = it }
-            }
             when {
                 state == null -> LoadingScreen()
                 state!!.isFailure -> ErrorScreen(userMessage(state!!.exceptionOrNull()!!), onRetry = ::load)

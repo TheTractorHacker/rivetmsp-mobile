@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.components
 
+import java.util.Locale
+import java.text.NumberFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+
+/** "$8,000.00". */
+fun money(amount: Double): String = NumberFormat.getCurrencyInstance(Locale.US).format(amount)
 
 /** An amount with its status tag under it, for the end of a list row. */
 @Composable

@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.foundation.selection.selectable
+import com.foleyit.itflow.ui.components.DialogButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import com.foleyit.itflow.ui.components.ActionTile
 import com.foleyit.itflow.ui.components.KeyValue
@@ -270,7 +272,7 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
             title = { Text("Resolve Ticket?") },
             text = { Text("This will mark the ticket as Closed.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(onClick = {
                     showResolveConfirm = false
                     closedStatusId?.let { csid ->
                         scope.launch {
@@ -288,54 +290,41 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
     }
 
     if (showStatusPicker && statuses.isNotEmpty()) {
-        ModalBottomSheet(onDismissRequest = { showStatusPicker = false }, containerColor = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(16.dp).navigationBarsPadding()) {
-                Text("Change Status", style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
-                statuses.forEach { s ->
-                    val isCurrentStatus = state?.getOrNull()?.status == s.name
-                    val statusColor = parseStatusColor(s.color)
-                    Surface(
-                        onClick = {
-                            showStatusPicker = false
-                            scope.launch {
-                                try {
-                                    ApiClient.service().updateTicketStatus(id, mapOf("status_id" to s.id))
-                                    load()
-                                } catch (e: Exception) {
-                                    snackbar.showSnackbar("Failed to update status: ${userMessage(e)}")
+        AlertDialog(
+            onDismissRequest = { showStatusPicker = false },
+            title = { Text("Change Status") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    statuses.forEach { s ->
+                        val isCurrentStatus = state?.getOrNull()?.status == s.name
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .selectable(selected = isCurrentStatus, role = Role.Button) {
+                                    showStatusPicker = false
+                                    scope.launch {
+                                        try {
+                                            ApiClient.service().updateTicketStatus(id, mapOf("status_id" to s.id))
+                                            load()
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar("Failed to update status: ${userMessage(e)}")
+                                        }
+                                    }
                                 }
-                            }
-                        },
-                        color = if (isCurrentStatus) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.background,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                color = statusColor.copy(alpha = 0.15f),
-                                shape = MaterialTheme.shapes.extraLarge,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(statusIcon(s.name), null, Modifier.size(20.dp), tint = statusColor)
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Text(s.name, style = MaterialTheme.typography.bodyMedium)
+                                .heightIn(min = 48.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(s.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             if (isCurrentStatus) {
-                                Spacer(Modifier.weight(1f))
-                                Icon(Icons.Outlined.Check, null, Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Outlined.Check, "Current", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             }
                         }
+                        HorizontalDivider()
                     }
-                    HorizontalDivider()
                 }
-            }
-        }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showStatusPicker = false }) { Text("Cancel") } },
+        )
     }
 
     // A tablet without a dialer or a phone without a mail app must not crash the screen.
@@ -396,7 +385,7 @@ fun TicketDetailScreen(id: Int, navController: NavController) {
                             "Ticket #${ticket.number}",
                             onBack = { navController.popBackStack() },
                             actions = {
-                                IconButton(onClick = { navController.navigate(Screen.TicketChat.go(id)) }) {
+                                IconButton(onClick = { navController.navigate(Screen.TicketChat.go(id, "#${ticket.number} · ${ticket.subject}")) }) {
                                     Icon(Icons.Outlined.Forum, "Live Chat")
                                 }
                             },

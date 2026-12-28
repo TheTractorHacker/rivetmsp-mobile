@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
@@ -27,7 +28,11 @@ val LocalRootChrome = compositionLocalOf { RootChrome() }
 
 /** Header of a main screen: menu, title (the company name by default), alerts and notifications. */
 @Composable
-fun RootHeader(title: String? = null, content: (@Composable ColumnScope.() -> Unit)? = null) {
+fun RootHeader(
+    title: String? = null,
+    screenActions: @Composable RowScope.() -> Unit = {},
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
     val chrome = LocalRootChrome.current
     val brand = LocalCompanyBranding.current
     // A server without an uploaded logo gets its name only (no duplicate text mark).
@@ -37,6 +42,7 @@ fun RootHeader(title: String? = null, content: (@Composable ColumnScope.() -> Un
         onMenu = chrome.openMenu,
         titleIcon = if (showMark) ({ BrandMark(size = 28.dp) }) else null,
         actions = {
+            screenActions()
             IconButton(onClick = chrome.openAlerts) { Icon(Icons.Outlined.Warning, "Alerts") }
             IconButton(onClick = chrome.openNotifications) {
                 Box {

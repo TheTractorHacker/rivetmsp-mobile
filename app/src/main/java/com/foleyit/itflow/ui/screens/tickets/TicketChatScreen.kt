@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.tickets
 
+import androidx.compose.ui.text.style.TextOverflow
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.RivetHeader
 import androidx.compose.foundation.layout.*
@@ -31,7 +33,7 @@ import retrofit2.HttpException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TicketChatScreen(ticketId: Int, navController: NavController) {
+fun TicketChatScreen(ticketId: Int, navController: NavController, ticketLine: String = "") {
     var loading by remember { mutableStateOf(true) }
     var chatDisabled by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -75,22 +77,27 @@ fun TicketChatScreen(ticketId: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = "Live Chat", onBack = { navController.popBackStack() })
+            RivetHeader(
+                title = "Live Chat",
+                onBack = { navController.popBackStack() },
+                content = if (ticketLine.isBlank()) null else ({
+                    Text(ticketLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }),
+            )
         },
         bottomBar = {
             if (!chatDisabled) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        OutlinedTextField(
+                        RivetTextField(
                             value = draft,
                             onValueChange = { draft = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = { Text("Message") },
-                            shape = MaterialTheme.shapes.extraLarge,
-                            maxLines = 4
+                            label = "Message",
+                            maxLines = 4,
                         )
                         Spacer(Modifier.width(8.dp))
                         FilledIconButton(

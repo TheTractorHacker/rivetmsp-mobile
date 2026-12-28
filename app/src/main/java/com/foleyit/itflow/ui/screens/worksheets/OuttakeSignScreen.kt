@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
 import android.graphics.Bitmap
@@ -232,12 +233,12 @@ fun OuttakeSignScreen(outtakeId: Int, navController: NavController) {
                                 Column(Modifier.padding(16.dp)) {
                                     SectionLabel("Sign-off")
 
-                                    OutlinedTextField(
-                                        value = signedName, onValueChange = { signedName = it },
-                                        label = { Text("Customer Name *") },
-                                        leadingIcon = { Icon(Icons.Outlined.Person, null) },
+                                    RivetTextField(
+                                        value = signedName,
+                                        onValueChange = { signedName = it },
+                                        label = "Customer Name *",
                                         modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
+                                        singleLine = true,
                                     )
 
                                     Spacer(Modifier.height(16.dp))

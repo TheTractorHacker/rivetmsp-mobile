@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.main
 
+import com.foleyit.itflow.ui.components.DialogButton
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -195,8 +196,8 @@ fun MainScreen(
             title = { Text("Sign Out?") },
             text = { Text("You'll need to sign in again to access your account.") },
             confirmButton = {
-                TextButton(onClick = { showSignOutConfirm = false; signOut() }) {
-                    Text("Sign Out", color = MaterialTheme.colorScheme.error)
+                DialogButton(destructive = true, onClick = { showSignOutConfirm = false; signOut() }) {
+                    Text("Sign Out")
                 }
             },
             dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text("Cancel") } }
@@ -290,7 +291,7 @@ fun MainScreen(
                 TicketDetailScreen(it.arguments?.getString("id")?.toIntOrNull() ?: 0, navController)
             }
             composable(Screen.TicketChat.route) {
-                TicketChatScreen(it.arguments?.getString("id")?.toIntOrNull() ?: 0, navController)
+                TicketChatScreen(it.arguments?.getString("id")?.toIntOrNull() ?: 0, navController, it.arguments?.getString("line").orEmpty())
             }
             composable(Screen.Clients.route) { ClientsScreen(navController) }
             composable(Screen.ClientDetail.route) {
@@ -338,10 +339,18 @@ fun MainScreen(
             }
             composable(
                 Screen.CreateTicket.route,
-                arguments = listOf(androidx.navigation.navArgument("assetId") {
+                arguments = listOf(androidx.navigation.navArgument("clientId") {
+                    type = androidx.navigation.NavType.IntType; defaultValue = 0
+                }, androidx.navigation.navArgument("assetId") {
                     type = androidx.navigation.NavType.IntType; defaultValue = 0
                 }),
-            ) { CreateTicketScreen(navController, assetId = it.arguments?.getInt("assetId")?.takeIf { id -> id > 0 }) }
+            ) {
+                CreateTicketScreen(
+                    navController,
+                    assetId = it.arguments?.getInt("assetId")?.takeIf { id -> id > 0 },
+                    clientId = it.arguments?.getInt("clientId")?.takeIf { id -> id > 0 },
+                )
+            }
             composable(Screen.Search.route) { SearchScreen(navController) }
             composable(Screen.TimeReport.route) { TimeSummaryScreen(navController) }
             composable(Screen.ReportsHub.route) { ReportsHubScreen(navController) }

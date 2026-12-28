@@ -19,7 +19,9 @@ sealed class Screen(val route: String) {
         fun go(preset: com.foleyit.itflow.ui.screens.tickets.TicketPreset) = "tickets/list/${preset.name}"
     }
     object TicketDetail  : Screen("tickets/{id}")    { fun go(id: Int) = "tickets/$id" }
-    object TicketChat    : Screen("tickets/{id}/chat") { fun go(id: Int) = "tickets/$id/chat" }
+    object TicketChat    : Screen("tickets/{id}/chat?line={line}") {
+        fun go(id: Int, line: String = "") = "tickets/$id/chat?line=${android.net.Uri.encode(line)}"
+    }
     object Clients       : Screen("clients")
     object ClientDetail  : Screen("clients/{id}")    { fun go(id: Int) = "clients/$id" }
     object Assets        : Screen("assets")
@@ -41,8 +43,12 @@ sealed class Screen(val route: String) {
     object FillWorksheet : Screen("worksheets/{id}/fill") { fun go(id: Int) = "worksheets/$id/fill" }
     object OuttakeSign   : Screen("outtakes/{id}/sign")   { fun go(id: Int) = "outtakes/$id/sign" }
     /** `assetId` is optional: set when the ticket is raised from an asset. */
-    object CreateTicket  : Screen("tickets/create?assetId={assetId}") {
-        fun go(assetId: Int? = null) = if (assetId != null) "tickets/create?assetId=$assetId" else "tickets/create"
+    object CreateTicket  : Screen("tickets/create?assetId={assetId}&clientId={clientId}") {
+        fun go(assetId: Int? = null, clientId: Int? = null) = when {
+            assetId != null -> "tickets/create?assetId=$assetId"
+            clientId != null -> "tickets/create?clientId=$clientId"
+            else -> "tickets/create"
+        }
     }
     object Search        : Screen("search")
     object TimeReport    : Screen("reports/time")

@@ -138,12 +138,10 @@ fun DashboardScreen(navController: NavController) {
                 item {
                     RootHeader {
                         Text(greeting, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (dash.unread > 0) "${dash.unread} unread notification${if (dash.unread != 1) "s" else ""}"
-                            else "All caught up",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.brand.headerMuted,
-                        )
+                        val subtitle = homeSubtitle(attention?.myOverdue ?: Count.Failed, dash.unread)
+                        if (subtitle.isNotEmpty()) {
+                            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                        }
                         savedAt?.let { time ->
                             Text(
                                 "Saved numbers from " + android.text.format.DateUtils.formatDateTime(

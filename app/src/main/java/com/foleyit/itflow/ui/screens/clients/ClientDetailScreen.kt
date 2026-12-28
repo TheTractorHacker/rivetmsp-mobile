@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.clients
 
+import androidx.compose.material.icons.outlined.Add
 import com.foleyit.itflow.ui.components.LockedCard
 import com.foleyit.itflow.ui.screens.assets.assetTypeIcon
 import com.foleyit.itflow.ui.components.toneForPriority
@@ -84,7 +85,7 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     // Tab content
                     when (selectedTab) {
-                        0 -> ClientInfoTab(client, context)
+                        0 -> ClientInfoTab(client, context) { navController.navigate(Screen.CreateTicket.go(clientId = id)) }
                         1 -> ClientTicketsTab(id, navController)
                         2 -> ClientContactsTab(client.contacts, context)
                         3 -> ClientAssetsTab(id, navController)
@@ -100,7 +101,7 @@ fun ClientDetailScreen(id: Int, navController: NavController) {
 }
 
 @Composable
-private fun ClientInfoTab(client: ClientDetail, context: android.content.Context) {
+private fun ClientInfoTab(client: ClientDetail, context: android.content.Context, newTicket: () -> Unit) {
     val dial = client.phone?.takeIf { it.isNotBlank() }?.let { phone ->
         { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
     }
@@ -118,13 +119,12 @@ private fun ClientInfoTab(client: ClientDetail, context: android.content.Context
         address.takeIf { it.isNotBlank() }?.let { KeyValue("Address", it) },
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (dial != null || browse != null) {
-            item {
+        item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (dial != null) ActionTile(Icons.Outlined.Phone, "Call", dial, Modifier.weight(1f))
                     if (browse != null) ActionTile(Icons.Outlined.Language, "Website", browse, Modifier.weight(1f))
+                    ActionTile(Icons.Outlined.Add, "Ticket", newTicket, Modifier.weight(1f))
                 }
-            }
         }
         if (rows.isNotEmpty()) {
             item { Text("Contact Info", style = MaterialTheme.typography.titleMedium) }
