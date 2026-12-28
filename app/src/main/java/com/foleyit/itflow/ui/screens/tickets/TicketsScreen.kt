@@ -309,6 +309,12 @@ LazyColumn(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
+                        colors = rivetChipColors(), shape = CircleShape,
+                        selected = onsiteFilter == null,
+                        onClick = { onsiteFilter = null },
+                        label = { Text("All") },
+                    )
+                    FilterChip(
                             colors = rivetChipColors(), shape = CircleShape,
                         selected = onsiteFilter == 1,
                         onClick = { onsiteFilter = if (onsiteFilter == 1) null else 1 },
@@ -333,6 +339,12 @@ LazyColumn(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        FilterChip(
+                            colors = rivetChipColors(), shape = CircleShape,
+                            selected = categoryFilter == null,
+                            onClick = { categoryFilter = null },
+                            label = { Text("All") },
+                        )
                         categories.forEach { cat ->
                             FilterChip(
                             colors = rivetChipColors(), shape = CircleShape,

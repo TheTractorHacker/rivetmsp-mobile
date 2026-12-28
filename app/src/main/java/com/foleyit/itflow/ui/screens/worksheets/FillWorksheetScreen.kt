@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.worksheets
 
+import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.RivetTextField
 import com.foleyit.itflow.ui.components.PrimaryButton
 import com.foleyit.itflow.ui.components.RivetHeader
@@ -68,7 +69,14 @@ fun FillWorksheetScreen(worksheetId: Int, navController: NavController) {
 
     Scaffold(
         topBar = {
-            RivetHeader(title = worksheet?.templateName ?: "Fill Worksheet", onBack = { navController.popBackStack() })
+            val template = worksheet?.templateName
+            RivetHeader(
+                "Fill Worksheet",
+                onBack = { navController.popBackStack() },
+                content = if (template.isNullOrBlank()) null else ({
+                    Text(template, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
+                }),
+            )
         },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
