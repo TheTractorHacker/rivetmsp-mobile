@@ -214,8 +214,6 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { login() }),
             )
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { requires2fa = false; totpCode = "" }) { Text("← Back") }
         }
 
         error?.let {
@@ -227,6 +225,14 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader)) {
             if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             else Text(if (requires2fa) "Verify" else "Sign in")
+        }
+
+        if (requires2fa) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = { requires2fa = false; totpCode = "" },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text("← Back") }
         }
 
         if (!requires2fa) {
@@ -247,7 +253,7 @@ fun LoginScreen(prefs: AppPreferences, onLoggedIn: () -> Unit, onChangeServer: (
                 }
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onChangeServer, modifier = Modifier.fillMaxWidth()) { Text("Change server") }
+            OutlinedButton(onClick = onChangeServer, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Change server") }
         }
         Spacer(Modifier.height(32.dp))
     }
