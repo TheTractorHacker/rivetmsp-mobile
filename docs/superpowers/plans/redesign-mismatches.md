@@ -25,3 +25,9 @@ information the app shows today, or needs something the server does not send (sp
 | Dark theme | Navy buttons are faint against dark cards | as drawn |
 | Sign in | Company logo above the title when the server has one | app |
 | Certificate | Trust button and warning stay as before | security wording and check unchanged |
+| Ticket, Log Time | Opens the reply sheet with the time filled in, not a separate timer sheet with Billable chips | existing behaviour; billable is set per ticket, a reply cannot carry it |
+| Lists and details | Dates read 12/18/2026, not "Dec 18"; notifications show date and time, not "4 min ago" | the format used across the app |
+| Scan | Torch button and the hint over the camera, instead of a search button and a hint in the header | app |
+| Notifications | "Mark all read" is a button; no tick icon in the title bar | same action once |
+| Outtake | Form name, ticket subject and client sit in a card, not in the header | app shows them |
+| Fill worksheet | Header names the checklist without the ticket number | the worksheet data the screen loads has no ticket number |
