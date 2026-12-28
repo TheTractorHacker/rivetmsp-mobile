@@ -323,12 +323,13 @@ internal fun SectionHeading(title: String, actionDescription: String? = null, op
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChargesCard(cr: ChargesResponse?, onSaveCharge: ((name: String, desc: String, qty: Double, price: Double) -> Unit)? = null) {
     val currency = NumberFormat.getCurrencyInstance(Locale.US)
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column {
-        SectionHeading("Charges", "Add Charge", expanded, onSaveCharge?.let { { expanded = !expanded } })
+        SectionHeading("Charges", "Add Charge", false, onSaveCharge?.let { { expanded = true } })
         RivetCard {
             if (cr == null || cr.charges.isEmpty()) {
                 Text("No charges on this ticket.", style = MaterialTheme.typography.bodySmall,
@@ -366,23 +367,21 @@ internal fun ChargesCard(cr: ChargesResponse?, onSaveCharge: ((name: String, des
                         color = MaterialTheme.colorScheme.primary)
                 }
             }
-            if (onSaveCharge != null) {
-                AnimatedVisibility(visible = expanded) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                    ) {
-                        AddChargeForm(
-                            onCancel = { expanded = false },
-                            onSave = { name, desc, qty, price ->
-                                onSaveCharge(name, desc, qty, price)
-                                expanded = false
-                            }
-                        )
-                    }
-                }
-            }
+        }
+    }
+    if (expanded && onSaveCharge != null) {
+        ModalBottomSheet(
+            onDismissRequest = { expanded = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            AddChargeForm(
+                onCancel = { expanded = false },
+                onSave = { name, desc, qty, price ->
+                    onSaveCharge(name, desc, qty, price)
+                    expanded = false
+                },
+            )
         }
     }
 }
@@ -534,8 +533,7 @@ internal fun OuttakeItems(
     }
 }
 
-// Inline "Add Charge" panel rendered directly inside ChargesCard (an expanding panel, not a
-// separate sheet route) — same product-catalog quick-pick, fields, and live total as before.
+// The "Add Charge" sheet: product-catalogue quick pick, fields and a live line total.
 @Composable
 internal fun AddChargeForm(
     onCancel: () -> Unit,
@@ -563,8 +561,15 @@ internal fun AddChargeForm(
         }.take(8)
     }
 
-    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text("Add Charge", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
+            .navigationBarsPadding().imePadding().padding(bottom = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Add Charge", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            IconButton(onClick = onCancel) { Icon(Icons.Outlined.Close, "Close") }
+        }
         Spacer(Modifier.height(12.dp))
 
         // Product catalog search
@@ -658,16 +663,14 @@ internal fun AddChargeForm(
             }
         }
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onCancel) { Text("Cancel") }
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    if (name.isNotBlank()) onSave(name, desc, qty.toDouble(), price.toDoubleOrNull() ?: 0.0)
-                },
-                enabled = name.isNotBlank()
-            ) { Text("Add Charge") }
-        }
+        Button(
+            onClick = {
+                if (name.isNotBlank()) onSave(name, desc, qty.toDouble(), price.toDoubleOrNull() ?: 0.0)
+            },
+            enabled = name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.brand.header, contentColor = MaterialTheme.brand.onHeader),
+        ) { Text("Add Charge") }
     }
 }
 

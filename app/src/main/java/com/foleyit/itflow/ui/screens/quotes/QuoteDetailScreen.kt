@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.util.fmtDate
 import com.foleyit.itflow.ui.components.financialTone
 import com.foleyit.itflow.ui.theme.brand
 import com.foleyit.itflow.ui.components.SecondaryButton
@@ -66,7 +67,7 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     KeyValueCard(listOfNotNull(
-                        q.date?.let { KeyValue("Date", it) },
+                        q.date?.let { KeyValue("Date", fmtDate(it)) },
                         q.status?.let { KeyValue("Status", it, financialTone(it)) },
                     ))
                 }
