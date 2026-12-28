@@ -263,6 +263,13 @@ private fun AddAppointmentSheet(
 
     // A full screen over the list, so Back and the header arrow both just close it.
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // A dialog has its own window: ask for light status bar icons over the dark header there too.
+        val view = androidx.compose.ui.platform.LocalView.current
+        SideEffect {
+            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { window ->
+                androidx.core.view.WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            }
+        }
         Scaffold(topBar = { RivetHeader("New Appointment", onBack = onDismiss) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).imePadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())
