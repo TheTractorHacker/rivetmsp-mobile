@@ -77,6 +77,24 @@ Don't re-run the release job after publishing; it would turn the release back in
 
 ---
 
+### Beta signing
+
+The beta (debug) build is signed with a private key when CI has these repository secrets, and with the public `app/debug.keystore` (password `android`) otherwise. Local builds and pull request builds always use the public key unless `BETA_KEYSTORE_*` is set. Beta APKs are still debuggable, so treat them as test builds.
+
+Owner setup, once:
+
+1. Create a new key, separate from the release key, and keep a backup outside the repository:
+   `keytool -genkeypair -v -keystore beta.keystore -alias beta -keyalg RSA -keysize 4096 -validity 10000`
+2. Add the secrets (each command after the first prompts for the value):
+   `base64 -w0 beta.keystore | gh secret set BETA_KEYSTORE_BASE64`
+   `gh secret set BETA_KEYSTORE_PASSWORD`, `gh secret set BETA_KEY_ALIAS`, `gh secret set BETA_KEY_PASSWORD`
+3. Replace the beta fingerprint in the server's `assetlinks.json` with the new SHA-256 (`keytool -list -v -keystore beta.keystore -alias beta`).
+4. Uninstall the old beta before installing the first one signed with the new key; Android will not update across keys.
+
+The release job runs in the `production` environment. Under Settings, Environments, restrict it to `v*` tags, add a required reviewer, and keep the release signing secrets there rather than in repository secrets.
+
+---
+
 ## Related
 
 - Web app: [TheTractorHacker/RivetMSP](https://github.com/TheTractorHacker/RivetMSP)

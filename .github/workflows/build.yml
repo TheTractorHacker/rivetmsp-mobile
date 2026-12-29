@@ -75,8 +75,30 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      # Pushes only, so pull request builds are not handed the private beta key. Without the secrets
+      # the build falls back to the public app/debug.keystore.
+      - name: Decode beta keystore
+        if: github.event_name == 'push'
+        env:
+          BETA_KEYSTORE_BASE64: ${{ secrets.BETA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$BETA_KEYSTORE_BASE64" ]; then
+            echo "$BETA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/beta.keystore"
+            echo "BETA_KEYSTORE_FILE=$RUNNER_TEMP/beta.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::BETA_KEYSTORE_BASE64 is not set; this beta is signed with the public debug key."
+          fi
+
       - name: Build debug APK
+        env:
+          BETA_KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.BETA_KEYSTORE_PASSWORD || '' }}
+          BETA_KEY_ALIAS: ${{ github.event_name == 'push' && secrets.BETA_KEY_ALIAS || '' }}
+          BETA_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.BETA_KEY_PASSWORD || '' }}
         run: ./gradlew assembleDebug
+
+      - name: Remove beta keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/beta.keystore"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -134,7 +156,7 @@ jobs:
       # R8 problems (like the v1.32.0 startup crash) never show up in debug builds, so a release
       # APK must actually start, and start again with saved data, before it can be signed and published.
       - name: Install and launch the release APK
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           target: google_apis
@@ -208,12 +230,18 @@ jobs:
         if: always()
         run: rm -f app/keystore.jks
 
-      - name: Attach release APK to GitHub Release
-        uses: softprops/action-gh-release@v2
+      # Kept for reading crash stack traces; deliberately not attached to the public release.
+      - name: Keep the R8 mapping file
+        uses: actions/upload-artifact@v4
         with:
-          files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/mapping/release/mapping.txt
+          name: mapping-${{ github.ref_name }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+      - name: Attach release APK to GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: app/build/outputs/apk/release/*.apk
           # A draft first: the signed APK is installed over the previous release and checked before
           # anybody can download it. Publish by hand:  gh release edit <tag> --draft=false --latest
           draft: true
