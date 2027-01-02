@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.appointments
 
+import com.foleyit.itflow.ui.util.joinPresent
 import com.foleyit.itflow.ui.components.RivetHeader
 import com.foleyit.itflow.ui.components.RivetChip
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -295,7 +296,7 @@ private fun AddAppointmentSheet(
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Text(t.subject, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
-                            Text("#${t.number} · ${t.client ?: ""}", style = MaterialTheme.typography.labelSmall,
+                            Text(joinPresent("#${t.number}", t.client), style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline)
                         }
                     }

@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.invoices
 
+import com.foleyit.itflow.ui.util.lineTitle
 import com.foleyit.itflow.ui.util.fmtDate
 import com.foleyit.itflow.ui.components.financialTone
 import com.foleyit.itflow.ui.components.Tone
@@ -78,7 +79,7 @@ fun InvoiceDetailScreen(id: Int, navController: NavController) {
                 item { Text("Line Items", style = MaterialTheme.typography.titleMedium) }
                 items(inv.items.size) { i ->
                     val item = inv.items[i]
-                    LineItemCard(item.description ?: "", "${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}",
+                    LineItemCard(lineTitle(item.name, item.description), "${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}",
                         currency.format(item.total ?: 0.0))
                 }
                 item {
