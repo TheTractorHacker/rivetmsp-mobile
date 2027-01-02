@@ -25,6 +25,7 @@ import Security
 /// its SHA-256 fingerprint (the iOS equivalent of the Android `FingerprintTrustManager`).
 public final class PinnedTransport: NSObject, HTTPTransport, URLSessionDelegate, @unchecked Sendable {
     private let pinned: String?
+    private let pinnedHost: String?
     private lazy var session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -33,7 +34,25 @@ public final class PinnedTransport: NSObject, HTTPTransport, URLSessionDelegate,
         return URLSession(configuration: cfg, delegate: self, delegateQueue: nil)
     }()
 
-    public init(pinnedFingerprint: String?) { self.pinned = pinnedFingerprint?.uppercased() }
+    public init(pinnedFingerprint: String?, pinnedHost: String?) {
+        self.pinned = pinnedFingerprint
+        self.pinnedHost = pinnedHost
+    }
+
+    /// Stops reading as soon as the body passes `maxBytes`, so an oversized one is never held in memory.
+    public func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw RivetError.network("No HTTP response") }
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > maxBytes {
+                bytes.task.cancel()
+                throw RivetError.network("The response is too large.")
+            }
+        }
+        return (data, http)
+    }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await session.data(for: request)
@@ -48,8 +67,8 @@ public final class PinnedTransport: NSObject, HTTPTransport, URLSessionDelegate,
             completionHandler(.performDefaultHandling, nil); return
         }
         if SecTrustEvaluateWithError(trust, nil) { completionHandler(.useCredential, URLCredential(trust: trust)); return }
-        if let pinned, let leaf = PinnedTransport.leafDER(trust),
-           CertificateFingerprint.sha256(der: leaf) == pinned {
+        if let leaf = PinnedTransport.leafDER(trust),
+           CertificatePin.accepts(host: challenge.protectionSpace.host, pinnedHost: pinnedHost, leaf: leaf, pinned: pinned) {
             completionHandler(.useCredential, URLCredential(trust: trust)); return
         }
         completionHandler(.cancelAuthenticationChallenge, nil)
@@ -87,7 +106,7 @@ public final class CertificateProbe: NSObject, URLSessionDelegate, @unchecked Se
 /// Linux build (used for tests in Docker): plain URLSession, no certificate pinning.
 public final class PinnedTransport: HTTPTransport, @unchecked Sendable {
     private let session = URLSession(configuration: .ephemeral)
-    public init(pinnedFingerprint: String?) {}
+    public init(pinnedFingerprint: String?, pinnedHost: String?) {}
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         // swift-corelibs-foundation has no async data(for:), so bridge the completion-handler API.
         try await withCheckedThrowingContinuation { cont in

@@ -42,8 +42,8 @@ public extension APIClient {
         guard let url = CompanyLogo.url(server: server, path: path) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        guard let (data, response) = try? await transport.send(request),
-              (200..<300).contains(response.statusCode), data.count <= CompanyLogo.maxBytes else { return nil }
+        guard let (data, response) = try? await transport.send(request, maxBytes: CompanyLogo.maxBytes),
+              (200..<300).contains(response.statusCode) else { return nil }
         return data
     }
 }

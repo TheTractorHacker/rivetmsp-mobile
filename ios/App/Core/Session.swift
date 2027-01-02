@@ -102,7 +102,7 @@ final class Session: ObservableObject {
         guard cleaned.lowercased().hasPrefix("https://"), cleaned.count > 8, let url = URL(string: cleaned) else {
             throw RivetError.invalidURL
         }
-        let client = APIClient(serverURL: url, token: nil, transport: PinnedTransport(pinnedFingerprint: fingerprint))
+        let client = APIClient(serverURL: url, token: nil, transport: PinnedTransport(pinnedFingerprint: fingerprint, pinnedHost: url.host))
         do {
             let status = try await client.probe()
             guard status < 500 else { throw RivetError.http(status: status, message: nil) }
@@ -127,7 +127,7 @@ final class Session: ObservableObject {
 
     func signIn(username: String, password: String, totp: String?) async throws -> SignInResult {
         guard let api else { throw RivetError.invalidURL }
-        let r = try await api.login(username: username, password: password, deviceName: UIDevice.current.name, totp: totp)
+        let r = try await api.login(username: username, password: password, deviceName: "RivetMSP on \(UIDevice.current.model)", totp: totp)
         if r.requires2fa == true, r.token == nil { return .needsTwoFactor }
         guard let token = r.token else { throw RivetError.http(status: 200, message: "The server accepted the sign-in but did not send a session token. Update the server or the app, then try again.") }
         Keychain.set(token, for: Keys.token)
@@ -179,7 +179,7 @@ final class Session: ObservableObject {
     /// no branding endpoint (older version) or is unreachable keeps whatever was cached, else the generic mark.
     func loadBranding() async {
         guard let serverURL else { return }
-        let client = APIClient(serverURL: serverURL, token: nil, transport: PinnedTransport(pinnedFingerprint: trustedFingerprint))
+        let client = APIClient(serverURL: serverURL, token: nil, transport: PinnedTransport(pinnedFingerprint: trustedFingerprint, pinnedHost: serverURL.host))
         guard let info = try? await client.branding(), self.serverURL == serverURL else { return }
         var logo: UIImage?
         if let data = await client.companyLogoData(path: info.logoPath, server: serverURL), let image = UIImage(data: data) {
@@ -204,7 +204,7 @@ final class Session: ObservableObject {
 
     private func buildClient(token: String?) {
         guard let serverURL else { return }
-        let client = APIClient(serverURL: serverURL, token: token, transport: PinnedTransport(pinnedFingerprint: trustedFingerprint))
+        let client = APIClient(serverURL: serverURL, token: token, transport: PinnedTransport(pinnedFingerprint: trustedFingerprint, pinnedHost: serverURL.host))
         client.onUnauthorized = { [weak self] in
             Task { @MainActor in
                 self?.notice = "Your session has expired. Please sign in again."

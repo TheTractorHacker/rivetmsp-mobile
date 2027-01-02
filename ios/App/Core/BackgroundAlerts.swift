@@ -60,10 +60,12 @@ enum BackgroundAlerts {
         guard notify else { return }
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+        let appLocked = d.bool(forKey: Session.Keys.biometricLock)
         for item in digest.fresh {
+            let text = AlertText(type: item.type, message: item.message, appLocked: appLocked)
             let content = UNMutableNotificationContent()
-            content.title = item.type
-            content.body = item.message
+            content.title = text.title
+            content.body = text.body
             content.sound = .default
             content.userInfo = [linkKey: "notifications"]
             content.threadIdentifier = "rivetmsp.notifications"
@@ -86,7 +88,7 @@ enum BackgroundAlerts {
         guard let s = d.string(forKey: Session.Keys.server), let url = URL(string: s),
               let token = Keychain.get(Session.Keys.token) else { return nil }
         return APIClient(serverURL: url, token: token,
-                         transport: PinnedTransport(pinnedFingerprint: d.string(forKey: Session.Keys.fingerprint)))
+                         transport: PinnedTransport(pinnedFingerprint: d.string(forKey: Session.Keys.fingerprint), pinnedHost: url.host))
     }
 
     /// Tapping an alert: hand the allow-listed route to the app (handled like any deep link).

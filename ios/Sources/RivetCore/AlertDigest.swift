@@ -21,3 +21,15 @@ public struct AlertDigest: Equatable {
         overflow = max(0, new.count - limit)
     }
 }
+
+/// What a background alert shows. With the app lock on, the server's text (which can name a client or a ticket)
+/// stays off the lock screen.
+public struct AlertText: Equatable {
+    public let title: String
+    public let body: String
+
+    public init(type: String, message: String, appLocked: Bool) {
+        title = appLocked ? "RivetMSP" : type
+        body = appLocked ? "New notification" : message
+    }
+}

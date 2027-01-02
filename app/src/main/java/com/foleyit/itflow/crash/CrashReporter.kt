@@ -54,6 +54,11 @@ object CrashReporter {
         }
     }
 
+    /** A report not yet sent belongs to the server it happened on; drop it when the server changes. */
+    fun discardPending(context: Context) {
+        File(context.applicationContext.filesDir, CRASH_FILE).delete()
+    }
+
     private fun buildReport(context: Context, thread: Thread, throwable: Throwable): String {
         val sw = StringWriter()
         throwable.printStackTrace(PrintWriter(sw))

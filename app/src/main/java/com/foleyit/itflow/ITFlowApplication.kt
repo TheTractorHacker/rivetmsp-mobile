@@ -4,6 +4,7 @@ import android.app.Application
 import com.foleyit.itflow.crash.CrashReporter
 import com.foleyit.itflow.data.api.ApiClient
 import com.foleyit.itflow.data.local.AppPreferences
+import com.foleyit.itflow.data.local.WorkClock
 import com.foleyit.itflow.push.NotificationHelper
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -25,6 +26,7 @@ class ITFlowApplication : Application() {
             val url     = prefs.serverUrl.first()
             val token   = prefs.authToken.first()
             val certSha = prefs.trustedCertSha.first()
+            WorkClock.attach(this@ITFlowApplication, prefs.replyDraftOwner())
             if (url.isNotBlank()) {
                 ApiClient.init(url, token, certSha, context = this@ITFlowApplication)
             }
