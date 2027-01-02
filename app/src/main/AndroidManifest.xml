@@ -45,6 +45,11 @@
                 android:resource="@xml/ticket_count_widget_info" />
         </receiver>
 
+        <!-- Clears a copied password after a minute, even once the app is in the background -->
+        <receiver
+            android:name=".ui.util.ClipboardClearReceiver"
+            android:exported="false" />
+
         <!-- Firebase Cloud Messaging -->
         <service
             android:name=".push.ITFlowFirebaseMessagingService"

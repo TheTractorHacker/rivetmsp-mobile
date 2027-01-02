@@ -109,7 +109,7 @@ public enum AppRoute: Equatable, Hashable {
 
 public enum DeepLinks {
     private static let allowed = try! NSRegularExpression(
-        pattern: #"^(tickets|clients|assets|projects|contracts|credentials|quotes|invoices|expenses|notifications|appointments|worksheets|outtakes|search|reports|scan|profile|kb|alerts)(/\d+(/\w+)?)?$"#)
+        pattern: #"\A(tickets|clients|assets|projects|contracts|credentials|quotes|invoices|expenses|notifications|appointments|worksheets|outtakes|search|reports|scan|profile|kb|alerts)(/[0-9]+(/[a-z]+)?)?\z"#)
 
     public static func isAllowed(_ raw: String) -> Bool {
         allowed.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)) != nil

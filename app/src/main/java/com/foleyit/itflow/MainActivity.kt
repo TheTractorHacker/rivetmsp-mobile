@@ -147,7 +147,9 @@ class MainActivity : FragmentActivity() {
                             onUnlocked = { isLocked = false },
                             onSignOut = {
                                 MainScope().launch {
-                                    runCatching { ApiClient.service().registerFcmToken(com.foleyit.itflow.data.api.FcmTokenRequest("")) }
+                                    kotlinx.coroutines.withTimeoutOrNull(5_000) {
+                                        com.foleyit.itflow.data.api.endSessionOnServer(ApiClient.service())
+                                    }
                                     prefs.clearAuth()
                                     ApiClient.clearToken()
                                     isLocked = false
@@ -195,8 +197,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onChangeServer = {
                                     lifecycleScope.launch {
-                                        runCatching { ApiClient.service().registerFcmToken(com.foleyit.itflow.data.api.FcmTokenRequest("")) }
-                                        runCatching { ApiClient.service().logout() }
+                                        com.foleyit.itflow.data.api.endSessionOnServer(ApiClient.service())
                                         try {
                                             prefs.clearAuth()
                                             prefs.clearTrustedCert()

@@ -47,6 +47,11 @@ struct RivetMSPApp: App {
         .onChange(of: session.phase) { phase in
             if phase == .main { Task { await BackgroundAlerts.enable() } } else { BackgroundAlerts.cancel() }
         }
+        // Hide the screen from the app switcher while the app lock is on.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            if session.biometricLock && session.phase == .main { PrivacyCover.show() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in PrivacyCover.hide() }
         .onAppear {
             takeShortcut()
             takeAlertLink()
@@ -77,6 +82,26 @@ struct RivetMSPApp: App {
 
     private func takeShortcut() {
         if let type = QuickActionInbox.shared.take() { session.pendingShortcut = type }
+    }
+}
+
+/// A blank cover added to the window itself, so it also hides open sheets.
+@MainActor enum PrivacyCover {
+    private static var cover: UIView?
+
+    static func show() {
+        guard cover == nil, let window = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
+        let view = UIView(frame: window.bounds)
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.backgroundColor = .systemBackground
+        window.addSubview(view)
+        cover = view
+    }
+
+    static func hide() {
+        cover?.removeFromSuperview()
+        cover = nil
     }
 }
 

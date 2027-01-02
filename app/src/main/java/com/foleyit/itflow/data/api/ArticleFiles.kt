@@ -17,3 +17,14 @@ fun isArticleFile(url: String, serverUrl: String): Boolean {
     if (path.any { it == ".." || '/' in it || '\\' in it }) return false
     return path == listOf("agent", "kb_media.php") || (path.size > 1 && path[0] == "uploads")
 }
+
+/**
+ * Whether an article may load [url]: inline data, or anything on [serverUrl]'s own origin. Anything else
+ * would tell a host the article's author chose who opened it, and from which address.
+ */
+fun mayLoadInArticle(url: String, serverUrl: String): Boolean {
+    if (url.startsWith("data:")) return true
+    val u = url.toHttpUrlOrNull() ?: return false
+    val s = serverUrl.toHttpUrlOrNull() ?: return false
+    return u.scheme == s.scheme && u.host == s.host && u.port == s.port
+}

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavController
 import com.foleyit.itflow.data.api.ApiClient
+import com.foleyit.itflow.data.api.mayLoadInArticle
 import com.foleyit.itflow.data.api.KbArticleDetail
 import com.foleyit.itflow.data.api.KbMediaUrl
 import com.foleyit.itflow.ui.components.ErrorScreen
@@ -123,7 +124,9 @@ private fun ArticleContent(article: KbArticleDetail, modifier: Modifier = Modifi
                     // such a server would be blank. Fetch this server's files through the app's client,
                     // which checks the accepted fingerprint.
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                        ApiClient.fetchPinned(request.url.toString())?.let { response ->
+                        if (!mayLoadInArticle(request.url.toString(), baseUrl)) {
+                            WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                        } else ApiClient.fetchPinned(request.url.toString())?.let { response ->
                             val body = response.body ?: return null
                             val type = body.contentType()
                             WebResourceResponse(type?.let { "${it.type}/${it.subtype}" }, type?.charset()?.name(), body.byteStream())

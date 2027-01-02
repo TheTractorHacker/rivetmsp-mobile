@@ -6,6 +6,16 @@ import FoundationNetworking
 /// Abstraction over the network so the client can be unit-tested with canned responses.
 public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+    /// As `send`, but fails rather than return a body longer than `maxBytes`.
+    func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse)
+}
+
+public extension HTTPTransport {
+    func send(_ request: URLRequest, maxBytes: Int) async throws -> (Data, HTTPURLResponse) {
+        let result = try await send(request)
+        guard result.0.count <= maxBytes else { throw RivetError.network("The response is too large.") }
+        return result
+    }
 }
 
 struct AnyEncodable: Encodable {
@@ -126,7 +136,11 @@ public extension APIClient {
     }
     func logout() async throws { try await sendVoid("DELETE", "auth") }
     func profile() async throws -> UserProfile { try await get("me") }
-    func updateProfile(_ body: UpdateProfileRequest) async throws { try await sendVoid("PUT", "me", body: body) }
+    /// A wrong current password answers 401, which must not sign the user out.
+    func updateProfile(_ body: UpdateProfileRequest) async throws {
+        let request = try makeRequest("PUT", "me", body: AnyEncodable(body))
+        try await perform(request: request, signOutOn401: false)
+    }
 
     // Dashboard & search
     func dashboard() async throws -> DashboardResponse { try await get("dashboard") }

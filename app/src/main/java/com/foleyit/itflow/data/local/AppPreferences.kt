@@ -1,6 +1,7 @@
 package com.foleyit.itflow.data.local
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -80,13 +81,18 @@ class AppPreferences(context: Context) {
     }
 
     suspend fun saveServerUrl(url: String) {
-        ctx.dataStore.edit { it[SERVER_URL] = url.trimEnd('/') }
+        val new = url.trimEnd('/')
+        val old = ctx.dataStore.data.first()[SERVER_URL]
+        if (!old.isNullOrEmpty() && old != new) com.foleyit.itflow.crash.CrashReporter.discardPending(ctx)
+        ctx.dataStore.edit { it[SERVER_URL] = new }
     }
 
     suspend fun saveAuthData(token: String, user: UserInfo) {
         securePrefs?.edit()?.putString("auth_token", token)?.apply()
         // Before the person is recorded as signed in, so nobody else's draft can be shown to them.
-        drafts?.signedIn("${user.id}@${ctx.dataStore.data.first()[SERVER_URL]}")
+        val owner = "${user.id}@${ctx.dataStore.data.first()[SERVER_URL]}"
+        drafts?.signedIn(owner)
+        WorkClock.show(owner)
         ctx.dataStore.edit {
             it[USER_NAME]  = user.name
             it[USER_EMAIL] = user.email
@@ -124,6 +130,10 @@ class AppPreferences(context: Context) {
     suspend fun clearAuth(keepDrafts: Boolean = false) {
         securePrefs?.edit()?.remove("auth_token")?.apply()
         if (!keepDrafts) drafts?.signedOut()
+        // The home screen widget must not keep showing the signed-out account's ticket counts.
+        ctx.getSharedPreferences("widget_cache", Context.MODE_PRIVATE).edit().clear().apply()
+        runCatching { com.foleyit.itflow.widget.TicketCountWidget().updateAll(ctx) }
+        WorkClock.show(null)
         ctx.dataStore.edit {
             it.remove(USER_NAME)
             it.remove(USER_EMAIL)

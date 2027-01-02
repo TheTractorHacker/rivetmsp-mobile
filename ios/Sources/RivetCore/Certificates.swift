@@ -94,3 +94,11 @@ public enum PEM {
         return Data(base64Encoded: body)
     }
 }
+
+/// A certificate the user accepted by hand is good for the server it was accepted for, and no other host.
+public enum CertificatePin {
+    public static func accepts(host: String, pinnedHost: String?, leaf: Data, pinned: String?) -> Bool {
+        guard let pinned, let pinnedHost, host.lowercased() == pinnedHost.lowercased() else { return false }
+        return CertificateFingerprint.sha256(der: leaf) == pinned.uppercased()
+    }
+}
