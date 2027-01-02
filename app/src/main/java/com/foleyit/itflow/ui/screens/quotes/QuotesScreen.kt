@@ -1,5 +1,6 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.util.quoteTitle
 import com.foleyit.itflow.ui.components.financialTone
 import com.foleyit.itflow.ui.components.Tone
 import com.foleyit.itflow.ui.components.StatusTag
@@ -48,7 +49,7 @@ LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = 
                     items(ls.items, key = { it.id }) { q ->
                         val statusColor = MaterialTheme.statusColors.forFinancialStatus(q.status)
                         RivetListCard(
-                            title = q.subject ?: "",
+                            title = quoteTitle(q.subject, q.number),
                             lines = listOf(
                                 listOf(q.client.orEmpty(), fmtDate(q.date)).filter { it.isNotBlank() }.joinToString(" · "),
                                 currency.format(q.total ?: 0.0),

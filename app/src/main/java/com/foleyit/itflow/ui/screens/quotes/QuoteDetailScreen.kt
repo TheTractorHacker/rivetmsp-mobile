@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.screens.quotes
 
+import com.foleyit.itflow.ui.util.lineTitle
+import com.foleyit.itflow.ui.util.quoteTitle
 import com.foleyit.itflow.ui.util.fmtDate
 import com.foleyit.itflow.ui.components.financialTone
 import com.foleyit.itflow.ui.theme.brand
@@ -51,7 +53,7 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
                 "Quote",
                 onBack = { navController.popBackStack() },
                 content = if (doc == null) null else ({
-                    Text(quoteHeading(doc), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(quoteTitle(doc.subject, doc.number), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     doc.client?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.brand.headerMuted)
                     }
@@ -74,7 +76,7 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
                 item { Text("Line Items", style = MaterialTheme.typography.titleMedium) }
                 items(q.items.size) { i ->
                     val item = q.items[i]
-                    LineItemCard(item.description ?: "", "${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}",
+                    LineItemCard(lineTitle(item.name, item.description), "${item.quantity} × ${currency.format(item.unitPrice ?: 0.0)}",
                         currency.format(item.total ?: 0.0))
                 }
                 item {
@@ -93,7 +95,3 @@ fun QuoteDetailScreen(id: Int, navController: NavController) {
     }
     }
 }
-
-/** Quotes often have no subject; fall back to the quote number so the screen still identifies itself. */
-private fun quoteHeading(q: QuoteDetail): String =
-    q.subject?.takeIf { it.isNotBlank() } ?: q.number?.let { "Quote #$it" } ?: "Quote"

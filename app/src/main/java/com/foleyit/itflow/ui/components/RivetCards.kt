@@ -1,5 +1,7 @@
 package com.foleyit.itflow.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -151,7 +153,9 @@ fun StatTile(
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(12.dp)) {
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            // One line that shrinks: at large text sizes a long word would otherwise break in the middle.
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize))
         }
     }
     val shape = RoundedCornerShape(16.dp)

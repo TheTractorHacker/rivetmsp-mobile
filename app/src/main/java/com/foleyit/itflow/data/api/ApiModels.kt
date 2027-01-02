@@ -302,7 +302,7 @@ data class InvoiceDetail(
 )
 
 data class LineItem(
-    val description: String?, val quantity: Double?,
+    val name: String?, val description: String?, val quantity: Double?,
     @SerializedName("unit_price") val unitPrice: Double?,
     val total: Double?, val taxable: Boolean
 )
